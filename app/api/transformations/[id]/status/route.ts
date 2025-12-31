@@ -7,7 +7,7 @@ import { createServerClient, getCurrentUser } from '@/lib/supabase/server';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await getCurrentUser();
 
@@ -15,7 +15,7 @@ export async function GET(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const transformationId = params.id;
+  const { id: transformationId } = await params;
   const supabase = await createServerClient();
 
   const { data: transformation, error } = await supabase
@@ -29,6 +29,7 @@ export async function GET(
       transformation_type,
       created_at,
       updated_at,
+      style_preset_id,
       style_presets (
         id,
         name,
@@ -39,7 +40,12 @@ export async function GET(
     .eq('user_id', user.id)
     .single();
 
-  if (error || !transformation) {
+  if (error) {
+    console.error('Error fetching transformation status:', error);
+    return NextResponse.json({ error: 'Transformation not found' }, { status: 404 });
+  }
+
+  if (!transformation) {
     return NextResponse.json({ error: 'Transformation not found' }, { status: 404 });
   }
 
@@ -54,47 +60,4 @@ export async function GET(
     createdAt: transformation.created_at,
     updatedAt: transformation.updated_at,
   });
-}
-
-// =============================================================================
-// DELETE - Delete transformation
-// =============================================================================
-
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  const user = await getCurrentUser();
-
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const transformationId = params.id;
-  const supabase = await createServerClient();
-
-  // Verify ownership
-  const { data: transformation } = await supabase
-    .from('transformations')
-    .select('id, output_image_url')
-    .eq('id', transformationId)
-    .eq('user_id', user.id)
-    .single();
-
-  if (!transformation) {
-    return NextResponse.json({ error: 'Transformation not found' }, { status: 404 });
-  }
-
-  // Delete from database
-  const { error } = await supabase
-    .from('transformations')
-    .delete()
-    .eq('id', transformationId);
-
-  if (error) {
-    console.error('Error deleting transformation:', error);
-    return NextResponse.json({ error: 'Failed to delete transformation' }, { status: 500 });
-  }
-
-  return NextResponse.json({ success: true });
 }

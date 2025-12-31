@@ -2,6 +2,10 @@
 // VISION HOME AI - CORE CONSTANTS
 // =============================================================================
 
+// Re-export detailed transformation configs
+export * from './transformation-configs-part1';
+export * from './transformation-configs-part2';
+
 // =============================================================================
 // TRANSFORMATION CATEGORIES & TYPES
 // =============================================================================
@@ -75,8 +79,8 @@ export const TRANSFORMATION_TYPES = {
     laborPercent: 0.30,
     description: 'Entry doors, French doors, sliding doors',
   },
-  paint: {
-    id: 'paint',
+  exterior_paint: {
+    id: 'exterior_paint',
     name: 'Exterior Paint',
     category: 'exterior',
     icon: '🎨',
@@ -84,8 +88,8 @@ export const TRANSFORMATION_TYPES = {
     laborPercent: 0.60,
     description: 'Full exterior painting with prep work',
   },
-  trim: {
-    id: 'trim',
+  trim_accents: {
+    id: 'trim_accents',
     name: 'Trim & Accents',
     category: 'exterior',
     icon: '✨',
@@ -157,8 +161,8 @@ export const TRANSFORMATION_TYPES = {
     laborPercent: 0.45,
     description: 'Gas or wood-burning fire pits and fireplaces',
   },
-  fence: {
-    id: 'fence',
+  fencing: {
+    id: 'fencing',
     name: 'Fencing',
     category: 'outdoor',
     icon: '🏡',
@@ -167,8 +171,8 @@ export const TRANSFORMATION_TYPES = {
     description: 'Wood, vinyl, aluminum, or composite fencing',
   },
   // Landscaping
-  lawn: {
-    id: 'lawn',
+  lawn_turf: {
+    id: 'lawn_turf',
     name: 'Lawn & Turf',
     category: 'landscaping',
     icon: '🌱',
@@ -176,8 +180,8 @@ export const TRANSFORMATION_TYPES = {
     laborPercent: 0.55,
     description: 'Sod installation, seeding, or artificial turf',
   },
-  plants: {
-    id: 'plants',
+  plants_shrubs: {
+    id: 'plants_shrubs',
     name: 'Plants & Shrubs',
     category: 'landscaping',
     icon: '🌺',
@@ -501,10 +505,30 @@ export const ROI_FACTORS: Record<string, { avgROI: number; description: string }
   roofing: { avgROI: 0.65, description: 'Essential for home value protection' },
   windows: { avgROI: 0.70, description: 'Energy savings add value' },
   doors: { avgROI: 0.90, description: 'High curb appeal impact' },
-  paint: { avgROI: 0.60, description: 'Low cost, high visual impact' },
+  exterior_paint: { avgROI: 0.60, description: 'Low cost, high visual impact' },
   deck: { avgROI: 0.70, description: 'Adds outdoor living space' },
   patio: { avgROI: 0.55, description: 'Extends entertaining areas' },
   kitchen: { avgROI: 0.75, description: 'Highest ROI interior project' },
   bathroom: { avgROI: 0.70, description: 'Strong buyer appeal' },
-  landscaping: { avgROI: 0.100, description: 'Can exceed 100% ROI' },
+  lawn_turf: { avgROI: 1.00, description: 'Can exceed 100% ROI' },
+  hardscape: { avgROI: 0.65, description: 'Improves outdoor usability' },
+  fencing: { avgROI: 0.50, description: 'Privacy and security value' },
+  pool: { avgROI: 0.45, description: 'Lifestyle addition, lower ROI' },
+  outdoor_kitchen: { avgROI: 0.55, description: 'Entertainment value' },
+  driveway: { avgROI: 0.60, description: 'Curb appeal essential' },
 };
+
+// =============================================================================
+// HELPER: GET ALL CONFIGS MERGED
+// =============================================================================
+
+import { TRANSFORMATION_CONFIGS } from './transformation-configs-part1';
+import { LANDSCAPING_CONFIGS, INTERIOR_CONFIGS } from './transformation-configs-part2';
+
+export const ALL_TRANSFORMATION_CONFIGS = {
+  ...TRANSFORMATION_CONFIGS,
+  ...LANDSCAPING_CONFIGS,
+  ...INTERIOR_CONFIGS,
+};
+
+export type AllTransformationConfigId = keyof typeof ALL_TRANSFORMATION_CONFIGS;

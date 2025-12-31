@@ -14,11 +14,20 @@ export async function GET() {
     return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
   }
 
-  // Check if daily usage needs reset
+  // Get daily limit based on subscription tier
+  const dailyLimit = profile.subscription_tier === 'business' ? 200 : 
+                     profile.subscription_tier === 'enterprise' ? 500 : 50;
+
+  // Check if daily usage needs reset (use daily_reset_at if available, otherwise calculate)
   const now = new Date();
-  const resetAt = new Date(profile.daily_reset_at);
+  const resetAt = profile.daily_reset_at ? new Date(profile.daily_reset_at) : new Date(now.setHours(0, 0, 0, 0));
   const hoursSinceReset = (now.getTime() - resetAt.getTime()) / (1000 * 60 * 60);
-  const dailyUsed = hoursSinceReset >= 24 ? 0 : profile.daily_transforms_used;
+  
+  // Reset count if more than 24 hours since last reset
+  const dailyUsed = hoursSinceReset >= 24 ? 0 : (profile.daily_transforms_used || 0);
+
+  // Calculate next reset time
+  const nextReset = new Date(resetAt.getTime() + 24 * 60 * 60 * 1000);
 
   return NextResponse.json({
     id: user.id,
@@ -26,15 +35,15 @@ export async function GET() {
     fullName: profile.full_name,
     avatarUrl: profile.avatar_url,
     subscriptionTier: profile.subscription_tier,
+    subscriptionStatus: profile.subscription_status,
     usage: {
       daily: {
         used: dailyUsed,
-        limit: profile.daily_transform_limit,
-        remaining: Math.max(0, profile.daily_transform_limit - dailyUsed),
-        resetsAt: hoursSinceReset >= 24 
-          ? new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
-          : new Date(resetAt.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+        limit: dailyLimit,
+        remaining: Math.max(0, dailyLimit - dailyUsed),
+        resetsAt: nextReset.toISOString(),
       },
+      total: profile.total_transforms || 0,
     },
     createdAt: profile.created_at,
   });

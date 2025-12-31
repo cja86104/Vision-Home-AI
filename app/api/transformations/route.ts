@@ -1,6 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient, getCurrentUser, getCurrentProfile } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { transform } from '@/lib/ai/fal';
+
+// =============================================================================
+// COST CONTROLS - NO FREE TIER
+// =============================================================================
+
+const DAILY_LIMITS = {
+  pro: 50,
+  business: 200,
+  enterprise: 1000,
+};
+
+const COOLDOWN_SECONDS = 10;
+const MAX_PER_PROJECT = 20;
 
 // =============================================================================
 // POST - Create new transformation
@@ -18,7 +32,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
   }
 
-  // Check subscription status
+  // SUBSCRIPTION REQUIRED - NO FREE TIER
   if (profile.subscription_status !== 'active') {
     return NextResponse.json(
       { error: 'Active subscription required' },
@@ -26,14 +40,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Check daily transform limit
-  const dailyLimit = profile.subscription_tier === 'business' ? 200 : 50;
-  if (profile.daily_transform_count >= dailyLimit) {
+  // Daily limit by tier
+  const tier = profile.subscription_tier as keyof typeof DAILY_LIMITS;
+  const dailyLimit = DAILY_LIMITS[tier] || 50;
+  const dailyUsed = profile.daily_transforms_used || 0;
+
+  if (dailyUsed >= dailyLimit) {
     return NextResponse.json(
-      { error: 'Daily transformation limit reached. Resets at midnight.' },
+      { error: `Daily limit reached (${dailyUsed}/${dailyLimit}). Resets at midnight.` },
       { status: 429 }
     );
   }
+
+  const supabase = await createServerClient();
 
   try {
     const body = await request.json();
@@ -42,10 +61,11 @@ export async function POST(request: NextRequest) {
       transformationType,
       stylePresetSlug,
       inputImageUrl,
-      strength = 0.75,
+      strength = 0.55,
       customPrompt,
       season,
       timeOfDay,
+      metadata,
     } = body;
 
     if (!projectId || !transformationType || !inputImageUrl) {
@@ -55,7 +75,37 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = await createServerClient();
+    // Cooldown check
+    const { data: lastTransform } = await supabase
+      .from('transformations')
+      .select('created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (lastTransform) {
+      const secondsSinceLast = (Date.now() - new Date(lastTransform.created_at).getTime()) / 1000;
+      if (secondsSinceLast < COOLDOWN_SECONDS) {
+        return NextResponse.json(
+          { error: `Please wait ${Math.ceil(COOLDOWN_SECONDS - secondsSinceLast)} seconds` },
+          { status: 429 }
+        );
+      }
+    }
+
+    // Max per project check
+    const { count } = await supabase
+      .from('transformations')
+      .select('id', { count: 'exact', head: true })
+      .eq('project_id', projectId);
+
+    if ((count || 0) >= MAX_PER_PROJECT) {
+      return NextResponse.json(
+        { error: `Maximum ${MAX_PER_PROJECT} transformations per project. Create a new project.` },
+        { status: 429 }
+      );
+    }
 
     // Verify project ownership
     const { data: project } = await supabase
@@ -69,7 +119,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
-    // Get style preset if specified
+    // Get style preset
     let stylePresetId: string | null = null;
     let stylePrompt = '';
 
@@ -86,41 +136,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Check for cached result
-    const cacheKey = `${inputImageUrl}:${transformationType}:${stylePresetSlug || 'auto'}:${strength}`;
-    const { data: cached } = await supabase
-      .from('transformation_cache')
-      .select('output_url')
-      .eq('cache_key', cacheKey)
-      .single();
+    // Build prompt
+    const prompt = buildPrompt(transformationType, stylePrompt, customPrompt, season, timeOfDay);
 
-    if (cached?.output_url) {
-      // Return cached result
-      const { data: transformation } = await supabase
-        .from('transformations')
-        .insert({
-          user_id: user.id,
-          project_id: projectId,
-          transformation_type: transformationType,
-          style_preset_id: stylePresetId,
-          input_image_url: inputImageUrl,
-          output_image_url: cached.output_url,
-          strength,
-          custom_prompt: customPrompt,
-          status: 'completed',
-          from_cache: true,
-        })
-        .select('id')
-        .single();
-
-      return NextResponse.json({
-        transformationId: transformation?.id,
-        outputUrl: cached.output_url,
-        fromCache: true,
-      });
-    }
-
-    // Create pending transformation
+    // Create transformation record
     const { data: transformation, error: insertError } = await supabase
       .from('transformations')
       .insert({
@@ -130,53 +149,90 @@ export async function POST(request: NextRequest) {
         style_preset_id: stylePresetId,
         input_image_url: inputImageUrl,
         strength,
+        prompt,
         custom_prompt: customPrompt,
         season,
         time_of_day: timeOfDay,
-        status: 'pending',
+        status: 'processing',
+        from_cache: false,
+        metadata,
       })
       .select('id')
       .single();
 
     if (insertError || !transformation) {
-      console.error('Failed to create transformation:', insertError);
+      console.error('Insert error:', insertError);
       return NextResponse.json({ error: 'Failed to create transformation' }, { status: 500 });
     }
-
-    // Build prompt
-    const prompt = buildTransformationPrompt({
-      transformationType,
-      stylePrompt,
-      customPrompt,
-      strength,
-      season,
-      timeOfDay,
-    });
-
-    // Queue transformation for processing
-    await queueTransformationJob({
-      transformationId: transformation.id,
-      inputImageUrl,
-      prompt,
-      strength,
-      userId: user.id,
-      cacheKey,
-    });
 
     // Increment daily count
     await supabase
       .from('profiles')
-      .update({ daily_transform_count: profile.daily_transform_count + 1 })
+      .update({ daily_transforms_used: dailyUsed + 1 })
       .eq('id', user.id);
 
-    return NextResponse.json({
-      transformationId: transformation.id,
-      requestId: transformation.id,
-      status: 'pending',
-    });
+    // CALL FAL.AI - NO CACHE
+    try {
+      console.log('FAL.AI REQUEST:', {
+        id: transformation.id,
+        type: transformationType,
+        input: inputImageUrl.substring(0, 60),
+      });
+
+      const result = await transform({
+        imageUrl: inputImageUrl,
+        prompt,
+        strength,
+        negativePrompt: 'different house, different building, wrong house, different angle, blurry, low quality, distorted, cartoon, anime, painting, sketch',
+      });
+
+      console.log('FAL.AI SUCCESS:', result.imageUrl.substring(0, 60));
+
+      // Update with result
+      const adminClient = createAdminClient();
+      await adminClient
+        .from('transformations')
+        .update({
+          output_image_url: result.imageUrl,
+          status: 'completed',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', transformation.id);
+
+      return NextResponse.json({
+        transformationId: transformation.id,
+        outputUrl: result.imageUrl,
+        status: 'completed',
+      });
+
+    } catch (aiError) {
+      console.error('FAL.AI ERROR:', aiError);
+
+      const adminClient = createAdminClient();
+      await adminClient
+        .from('transformations')
+        .update({
+          status: 'failed',
+          error_message: aiError instanceof Error ? aiError.message : 'Failed',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', transformation.id);
+
+      // Refund daily count
+      await supabase
+        .from('profiles')
+        .update({ daily_transforms_used: dailyUsed })
+        .eq('id', user.id);
+
+      return NextResponse.json(
+        { error: 'AI transformation failed', details: aiError instanceof Error ? aiError.message : 'Unknown' },
+        { status: 500 }
+      );
+    }
+
   } catch (error) {
-    console.error('Transformation error:', error);
-    return NextResponse.json({ error: 'Failed to process transformation' }, { status: 500 });
+    console.error('Error:', error);
+    return NextResponse.json({ error: 'Failed to process' }, { status: 500 });
   }
 }
 
@@ -186,35 +242,19 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
-
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const { searchParams } = new URL(request.url);
   const projectId = searchParams.get('projectId');
-  const status = searchParams.get('status');
   const limit = parseInt(searchParams.get('limit') || '20');
 
   const supabase = await createServerClient();
 
   let query = supabase
     .from('transformations')
-    .select(`
-      id,
-      transformation_type,
-      status,
-      input_image_url,
-      output_image_url,
-      estimated_cost,
-      strength,
-      created_at,
-      style_presets (
-        id,
-        name,
-        slug
-      )
-    `)
+    .select('id, transformation_type, status, input_image_url, output_image_url, strength, created_at')
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
     .limit(limit);
@@ -223,142 +263,47 @@ export async function GET(request: NextRequest) {
     query = query.eq('project_id', projectId);
   }
 
-  if (status) {
-    query = query.eq('status', status);
-  }
-
-  const { data: transformations, error } = await query;
+  const { data, error } = await query;
 
   if (error) {
-    console.error('Error fetching transformations:', error);
-    return NextResponse.json({ error: 'Failed to fetch transformations' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to fetch' }, { status: 500 });
   }
 
-  return NextResponse.json({ transformations });
+  return NextResponse.json({ transformations: data });
 }
 
 // =============================================================================
-// HELPERS
+// PROMPT BUILDER
 // =============================================================================
 
-interface PromptParams {
-  transformationType: string;
-  stylePrompt?: string;
-  customPrompt?: string;
-  strength: number;
-  season?: string;
-  timeOfDay?: string;
-}
-
-function buildTransformationPrompt(params: PromptParams): string {
-  const { transformationType, stylePrompt, customPrompt, strength, season, timeOfDay } = params;
-
-  const typePrompts: Record<string, string> = {
-    siding: 'Transform the exterior siding of this house',
-    roofing: 'Transform the roof of this house',
-    windows: 'Transform the windows of this house',
-    doors: 'Transform the entry door of this house',
-    paint: 'Repaint the exterior of this house',
-    trim: 'Update the trim and accents of this house',
-    deck: 'Add or transform the deck of this house',
-    patio: 'Add or transform the patio area',
-    pergola: 'Add a pergola to this outdoor space',
-    pool: 'Add a pool to this backyard',
-    outdoor_kitchen: 'Add an outdoor kitchen to this space',
-    fence: 'Add or transform the fencing',
-    lawn: 'Transform the lawn and turf',
-    plants: 'Add plants and landscaping',
-    trees: 'Add or transform the trees',
-    hardscape: 'Transform the hardscape elements',
-    outdoor_lighting: 'Add landscape lighting',
-    driveway: 'Transform the driveway',
-    living_room: 'Redesign this living room',
-    kitchen: 'Redesign this kitchen',
-    bathroom: 'Redesign this bathroom',
-    bedroom: 'Redesign this bedroom',
-    flooring: 'Transform the flooring',
-    interior_paint: 'Repaint the interior walls',
+function buildPrompt(
+  type: string,
+  stylePrompt?: string,
+  customPrompt?: string,
+  season?: string,
+  timeOfDay?: string
+): string {
+  const prompts: Record<string, string> = {
+    siding: 'In this exact image, change only the siding while keeping everything else identical',
+    roofing: 'In this exact image, change only the roof while keeping the same house',
+    windows: 'In this exact image, replace only the windows while keeping everything else',
+    doors: 'In this exact image, replace only the door while keeping everything else',
+    exterior_paint: 'In this exact image, repaint the exterior while keeping the same house',
+    deck: 'In this exact image, add a deck while keeping the same house',
+    patio: 'In this exact image, add a patio while keeping the same house',
+    pool: 'In this exact image, add a pool while keeping the same house visible',
+    landscaping: 'In this exact image, add landscaping while keeping the same house',
+    fencing: 'In this exact image, add fencing while keeping the same house',
   };
 
-  let prompt = typePrompts[transformationType] || `Transform this home with ${transformationType}`;
+  let prompt = 'IMPORTANT: Same house, same angle, same perspective. ';
+  prompt += prompts[type] || `In this exact image, add ${type.replace(/_/g, ' ')} while keeping the house`;
+  prompt += '. Photorealistic, professional real estate photography';
 
-  if (stylePrompt) {
-    prompt += `. ${stylePrompt}`;
-  }
-
-  if (customPrompt) {
-    prompt += `. ${customPrompt}`;
-  }
-
-  if (season) {
-    const seasonDescriptions: Record<string, string> = {
-      spring: 'Show during spring with blooming flowers',
-      summer: 'Show during summer with lush green vegetation',
-      fall: 'Show during fall with autumn colors',
-      winter: 'Show during winter with bare trees',
-    };
-    prompt += `. ${seasonDescriptions[season] || ''}`;
-  }
-
-  if (timeOfDay) {
-    const timeDescriptions: Record<string, string> = {
-      morning: 'with soft morning light',
-      midday: 'with bright midday sunlight',
-      afternoon: 'with warm afternoon light',
-      evening: 'during golden hour with warm sunset tones',
-      night: 'at night with landscape lighting',
-    };
-    prompt += ` ${timeDescriptions[timeOfDay] || ''}`;
-  }
-
-  prompt += '. Photorealistic result, high quality, professional photography.';
+  if (stylePrompt) prompt += `. ${stylePrompt}`;
+  if (customPrompt) prompt += `. ${customPrompt}`;
+  if (season) prompt += `, ${season} season`;
+  if (timeOfDay) prompt += `, ${timeOfDay} lighting`;
 
   return prompt;
-}
-
-interface JobParams {
-  transformationId: string;
-  inputImageUrl: string;
-  prompt: string;
-  strength: number;
-  userId: string;
-  cacheKey: string;
-}
-
-async function queueTransformationJob(params: JobParams): Promise<void> {
-  // In production, this would queue to a job processor (e.g., BullMQ, AWS SQS)
-  // For now, we'll call the AI service directly or use a webhook pattern
-  
-  const supabase = createAdminClient();
-
-  // Update status to processing
-  await supabase
-    .from('transformations')
-    .update({ status: 'processing' })
-    .eq('id', params.transformationId);
-
-  // In a real implementation:
-  // 1. Queue job to processing service
-  // 2. Processing service calls AI API (Replicate, RunPod, etc.)
-  // 3. Processing service uploads result to storage
-  // 4. Processing service updates transformation record
-  // 5. Processing service caches result
-
-  // For demo purposes, we'll simulate this with a delay
-  // In production, replace with actual AI integration
-  
-  try {
-    // Call your AI transformation service here
-    // const result = await callAIService(params);
-    
-    // Simulate processing time
-    // The actual transformation would happen in a background worker
-    console.log('Transformation queued:', params.transformationId);
-  } catch (error) {
-    console.error('Failed to queue transformation:', error);
-    await supabase
-      .from('transformations')
-      .update({ status: 'failed', error_message: 'Failed to queue transformation' })
-      .eq('id', params.transformationId);
-  }
 }

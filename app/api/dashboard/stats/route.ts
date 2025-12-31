@@ -37,10 +37,13 @@ export async function GET(request: NextRequest) {
   // Calculate estimated savings (roughly $50-100 per mockup from contractors)
   const estimatedSavings = (totalTransformations || 0) * 75;
 
-  // Get daily usage
+  // Get daily limit based on subscription tier
+  const dailyLimit = profile?.subscription_tier === 'business' ? 200 : 50;
+
+  // Get daily usage - use daily_transforms_used (correct column name)
   const dailyUsage = {
-    used: profile?.daily_transform_count || 0,
-    limit: profile?.subscription_tier === 'business' ? 200 : 50,
+    used: profile?.daily_transforms_used || 0,
+    limit: dailyLimit,
     resetsAt: getNextMidnight().toISOString(),
   };
 

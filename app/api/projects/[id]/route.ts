@@ -8,7 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await getCurrentUser();
 
@@ -16,7 +16,7 @@ export async function GET(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const projectId = params.id;
+  const { id: projectId } = await params;
   const supabase = await createServerClient();
 
   // Get project
@@ -31,7 +31,7 @@ export async function GET(
     return NextResponse.json({ error: 'Project not found' }, { status: 404 });
   }
 
-  // Get transformations with style presets
+  // Get transformations
   const { data: transformations } = await supabase
     .from('transformations')
     .select(`
@@ -43,13 +43,10 @@ export async function GET(
       estimated_cost,
       strength,
       custom_prompt,
+      prompt,
       created_at,
       updated_at,
-      style_presets (
-        id,
-        name,
-        slug
-      )
+      style_preset_id
     `)
     .eq('project_id', projectId)
     .order('created_at', { ascending: false });
@@ -73,7 +70,7 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await getCurrentUser();
 
@@ -81,7 +78,7 @@ export async function PATCH(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const projectId = params.id;
+  const { id: projectId } = await params;
 
   try {
     const body = await request.json();
@@ -143,7 +140,7 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await getCurrentUser();
 
@@ -151,7 +148,7 @@ export async function DELETE(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const projectId = params.id;
+  const { id: projectId } = await params;
   const supabase = await createServerClient();
   const adminClient = createAdminClient();
 
@@ -178,9 +175,13 @@ export async function DELETE(
     const outputPaths = transformations
       .filter((t) => t.output_image_url)
       .map((t) => {
-        const url = new URL(t.output_image_url);
-        const pathMatch = url.pathname.match(/\/transformations\/(.+)/);
-        return pathMatch ? pathMatch[1] : null;
+        try {
+          const url = new URL(t.output_image_url);
+          const pathMatch = url.pathname.match(/\/transformations\/(.+)/);
+          return pathMatch ? pathMatch[1] : null;
+        } catch {
+          return null;
+        }
       })
       .filter(Boolean);
 

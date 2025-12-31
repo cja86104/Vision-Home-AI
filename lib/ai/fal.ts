@@ -1,317 +1,272 @@
-import type { TransformationType, FalQueueResult, FalWebhookPayload } from '@/types';
+import * as fal from '@fal-ai/serverless-client';
 
 // =============================================================================
-// CONFIGURATION
+// FAL.AI CONFIGURATION - LAZY INITIALIZATION
 // =============================================================================
 
-const FAL_API_URL = 'https://queue.fal.run';
-const FAL_API_KEY = process.env.FAL_API_KEY;
+let isConfigured = false;
 
-// Model IDs
-const MODELS = {
-  schnell: 'fal-ai/flux/schnell',
-  dev: 'fal-ai/flux/dev',
-  pro: 'fal-ai/flux-pro',
-  imgToImg: 'fal-ai/flux/dev/image-to-image',
-} as const;
+function ensureConfigured() {
+  if (!isConfigured) {
+    const key = process.env.FAL_KEY;
+    
+    if (!key) {
+      throw new Error('FAL_KEY environment variable is not set. Please add it to your .env.local file.');
+    }
+    
+    console.log('Configuring FAL.ai with key:', key.substring(0, 10) + '...');
+    
+    fal.config({
+      credentials: key,
+    });
+    
+    isConfigured = true;
+  }
+}
 
 // =============================================================================
 // TYPES
 // =============================================================================
 
-interface TransformationOptions {
+export interface TransformationInput {
   imageUrl: string;
   prompt: string;
-  negativePrompt?: string;
   strength?: number;
-  guidanceScale?: number;
-  numInferenceSteps?: number;
-  width?: number;
-  height?: number;
+  negativePrompt?: string;
+}
+
+export interface TransformationResult {
+  imageUrl: string;
   seed?: number;
 }
 
-interface TransformationConfig {
-  tier: 'free' | 'pro' | 'business';
-  mode: 'preview' | 'standard' | 'hd';
-  webhookUrl?: string;
-}
-
 // =============================================================================
-// HELPERS
+// IMAGE-TO-IMAGE TRANSFORMATION (PRESERVES ORIGINAL)
+// This is the CORRECT endpoint for modifying existing images
 // =============================================================================
 
-function getModelForTier(tier: 'free' | 'pro' | 'business'): string {
-  switch (tier) {
-    case 'free':
-      return MODELS.schnell;
-    case 'pro':
-      return MODELS.dev;
-    case 'business':
-      return MODELS.pro;
-    default:
-      return MODELS.schnell;
-  }
-}
-
-export function getResolutionForMode(mode: 'preview' | 'standard' | 'hd'): { width: number; height: number } {
-  switch (mode) {
-    case 'preview':
-      return { width: 512, height: 512 };
-    case 'standard':
-      return { width: 1024, height: 1024 };
-    case 'hd':
-      return { width: 1536, height: 1536 };
-    default:
-      return { width: 1024, height: 1024 };
-  }
-}
-
-export function estimateCost(tier: 'free' | 'pro' | 'business', mode: 'preview' | 'standard' | 'hd'): number {
-  const baseCosts = {
-    free: 0.003,
-    pro: 0.025,
-    business: 0.04,
-  };
-
-  const multipliers = {
-    preview: 0.25,
-    standard: 1,
-    hd: 2.25,
-  };
-
-  return baseCosts[tier] * multipliers[mode];
-}
-
-// =============================================================================
-// PROMPT BUILDING
-// =============================================================================
-
-const TRANSFORMATION_PROMPTS: Record<TransformationType, { base: string; negative: string }> = {
-  siding: {
-    base: 'professional architectural photo of house exterior with new siding, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  roofing: {
-    base: 'professional architectural photo of house with new roof, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  windows: {
-    base: 'professional architectural photo of house with new modern windows, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  doors: {
-    base: 'professional architectural photo of house with new front door and entryway, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  paint: {
-    base: 'professional architectural photo of house with fresh exterior paint, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  trim: {
-    base: 'professional architectural photo of house with new trim and accents, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  deck: {
-    base: 'professional architectural photo of house with new deck, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  patio: {
-    base: 'professional architectural photo of house with new patio, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  pergola: {
-    base: 'professional architectural photo of house with new pergola structure, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  pool: {
-    base: 'professional architectural photo of house with new swimming pool, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  outdoor_kitchen: {
-    base: 'professional architectural photo of house with new outdoor kitchen, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  landscaping: {
-    base: 'professional architectural photo of house with beautiful landscaping, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  lighting: {
-    base: 'professional architectural photo of house with new exterior lighting, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  fence: {
-    base: 'professional architectural photo of house with new fence, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  driveway: {
-    base: 'professional architectural photo of house with new driveway, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-  full_exterior: {
-    base: 'professional architectural photo of completely renovated house exterior, photorealistic, high quality',
-    negative: 'blurry, distorted, low quality, watermark, text',
-  },
-};
-
-export function buildTransformationPrompt(
-  type: TransformationType,
-  options: { style?: string; color?: string; material?: string }
-): { prompt: string; negativePrompt: string } {
-  const base = TRANSFORMATION_PROMPTS[type] || TRANSFORMATION_PROMPTS.full_exterior;
+export async function transformImage(input: TransformationInput): Promise<TransformationResult> {
+  ensureConfigured();
   
-  let prompt = base.base;
-  if (options.style) prompt += `, ${options.style} style`;
-  if (options.color) prompt += `, ${options.color} color`;
-  if (options.material) prompt += `, ${options.material} material`;
+  const { imageUrl, prompt, strength = 0.65, negativePrompt } = input;
 
-  return {
-    prompt,
-    negativePrompt: base.negative,
-  };
-}
-
-// =============================================================================
-// API FUNCTIONS
-// =============================================================================
-
-async function falRequest(endpoint: string, body: object): Promise<Response> {
-  if (!FAL_API_KEY) {
-    throw new Error('FAL_API_KEY is not configured');
-  }
-
-  return fetch(`${FAL_API_URL}/${endpoint}`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Key ${FAL_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
+  console.log('Starting img2img transformation:', {
+    imageUrl: imageUrl.substring(0, 50) + '...',
+    prompt: prompt.substring(0, 100) + '...',
+    strength,
   });
+
+  try {
+    // IMPORTANT: Using the IMAGE-TO-IMAGE endpoint, not text-to-image!
+    // This preserves the original image structure
+    const result = await fal.subscribe('fal-ai/flux/dev/image-to-image', {
+      input: {
+        image_url: imageUrl,
+        prompt: `${prompt}. Keep the original house structure, architecture, and background. Only modify the specified elements. Photorealistic result.`,
+        strength: strength, // Lower = more original preserved (0.3-0.7 recommended)
+        num_inference_steps: 28,
+        guidance_scale: 3.5,
+        num_images: 1,
+        enable_safety_checker: true,
+        sync_mode: true,
+        output_format: 'jpeg',
+      },
+      logs: true,
+      onQueueUpdate: (update) => {
+        if (update.status === 'IN_PROGRESS') {
+          console.log('FAL img2img processing:', update.logs?.map(l => l.message).join('\n'));
+        }
+      },
+    });
+
+    const output = result as { images: { url: string }[]; seed?: number };
+
+    if (!output.images || output.images.length === 0) {
+      throw new Error('No image generated');
+    }
+
+    console.log('Transformation complete, output URL:', output.images[0].url.substring(0, 50) + '...');
+
+    return {
+      imageUrl: output.images[0].url,
+      seed: output.seed,
+    };
+  } catch (error) {
+    console.error('FAL img2img transformation error:', error);
+    throw error;
+  }
 }
 
-export async function createTransformation(
-  options: TransformationOptions,
-  config: TransformationConfig
-): Promise<FalQueueResult> {
-  const model = config.tier === 'free' ? MODELS.schnell : MODELS.imgToImg;
+// =============================================================================
+// SDXL IMAGE-TO-IMAGE (ALTERNATIVE - FASTER BUT LESS QUALITY)
+// =============================================================================
 
-  const payload = {
-    image_url: options.imageUrl,
-    prompt: options.prompt,
-    negative_prompt: options.negativePrompt || '',
-    strength: options.strength || 0.75,
-    guidance_scale: options.guidanceScale || 7.5,
-    num_inference_steps: options.numInferenceSteps || 28,
-    image_size: {
-      width: options.width || 1024,
-      height: options.height || 1024,
-    },
-    seed: options.seed,
-    enable_safety_checker: true,
-    sync_mode: false,
-    ...(config.webhookUrl && { webhook_url: config.webhookUrl }),
+export async function transformWithSDXL(input: TransformationInput): Promise<TransformationResult> {
+  ensureConfigured();
+  
+  const { imageUrl, prompt, strength = 0.6, negativePrompt } = input;
+
+  try {
+    // SDXL img2img - faster but may be less accurate
+    const result = await fal.subscribe('fal-ai/fast-sdxl/image-to-image', {
+      input: {
+        image_url: imageUrl,
+        prompt: `${prompt}. Maintain the original building structure and surroundings. Photorealistic architectural visualization.`,
+        negative_prompt: negativePrompt || 'blurry, low quality, distorted, deformed, different house, different angle, different perspective, cartoon, anime, painting, sketch',
+        strength: strength,
+        num_inference_steps: 35,
+        guidance_scale: 7.5,
+        num_images: 1,
+        enable_safety_checker: true,
+        sync_mode: true,
+      },
+      logs: true,
+      onQueueUpdate: (update) => {
+        if (update.status === 'IN_PROGRESS') {
+          console.log('FAL SDXL img2img processing:', update.logs?.map(l => l.message).join('\n'));
+        }
+      },
+    });
+
+    const output = result as { images: { url: string }[]; seed?: number };
+
+    if (!output.images || output.images.length === 0) {
+      throw new Error('No image generated');
+    }
+
+    return {
+      imageUrl: output.images[0].url,
+      seed: output.seed,
+    };
+  } catch (error) {
+    console.error('FAL SDXL img2img error:', error);
+    throw error;
+  }
+}
+
+// =============================================================================
+// CONTROLNET TRANSFORMATION (BEST STRUCTURE PRESERVATION)
+// Uses depth/canny edge detection to preserve exact structure
+// =============================================================================
+
+export async function transformWithControlNet(input: TransformationInput): Promise<TransformationResult> {
+  ensureConfigured();
+  
+  const { imageUrl, prompt, strength = 0.55, negativePrompt } = input;
+
+  try {
+    // ControlNet preserves structure better than standard img2img
+    const result = await fal.subscribe('fal-ai/stable-diffusion-v15/controlnet', {
+      input: {
+        image_url: imageUrl,
+        prompt: `${prompt}. Keep exact same house, same angle, same perspective. Only add or change the specified elements. Professional real estate photography.`,
+        negative_prompt: negativePrompt || 'different house, different building, different angle, wrong perspective, blurry, low quality, distorted, cartoon, anime',
+        controlnet_conditioning_scale: 0.8, // Higher = more structure preservation
+        strength: strength,
+        num_inference_steps: 40,
+        guidance_scale: 7.5,
+        num_images: 1,
+        enable_safety_checker: true,
+        sync_mode: true,
+      },
+      logs: true,
+      onQueueUpdate: (update) => {
+        if (update.status === 'IN_PROGRESS') {
+          console.log('FAL ControlNet processing:', update.logs?.map(l => l.message).join('\n'));
+        }
+      },
+    });
+
+    const output = result as { images: { url: string }[]; seed?: number };
+
+    if (!output.images || output.images.length === 0) {
+      throw new Error('No image generated');
+    }
+
+    return {
+      imageUrl: output.images[0].url,
+      seed: output.seed,
+    };
+  } catch (error) {
+    console.error('FAL ControlNet error:', error);
+    throw error;
+  }
+}
+
+// =============================================================================
+// FLUX PRO IMAGE-TO-IMAGE (HIGHEST QUALITY)
+// =============================================================================
+
+export async function transformWithFlux(input: TransformationInput): Promise<TransformationResult> {
+  ensureConfigured();
+  
+  const { imageUrl, prompt, strength = 0.6 } = input;
+
+  try {
+    const result = await fal.subscribe('fal-ai/flux-pro/v1.1/redux', {
+      input: {
+        image_url: imageUrl,
+        prompt: `${prompt}. Preserve the original house exactly. Same building, same yard, same trees. Only modify what is specified. Ultra realistic.`,
+        strength: strength,
+        num_inference_steps: 28,
+        guidance_scale: 3.5,
+        num_images: 1,
+        enable_safety_checker: true,
+        sync_mode: true,
+        output_format: 'jpeg',
+      },
+      logs: true,
+      onQueueUpdate: (update) => {
+        if (update.status === 'IN_PROGRESS') {
+          console.log('FAL Flux Pro processing:', update.logs?.map(l => l.message).join('\n'));
+        }
+      },
+    });
+
+    const output = result as { images: { url: string }[]; seed?: number };
+
+    if (!output.images || output.images.length === 0) {
+      throw new Error('No image generated');
+    }
+
+    return {
+      imageUrl: output.images[0].url,
+      seed: output.seed,
+    };
+  } catch (error) {
+    console.error('FAL Flux Pro error:', error);
+    throw error;
+  }
+}
+
+// =============================================================================
+// MAIN TRANSFORM FUNCTION - NOW DEFAULTS TO IMG2IMG
+// =============================================================================
+
+export type ModelType = 'flux' | 'sdxl' | 'controlnet' | 'flux-pro';
+
+export async function transform(
+  input: TransformationInput,
+  model: ModelType = 'flux'
+): Promise<TransformationResult> {
+  // Ensure strength is appropriate for img2img (preserve original)
+  const adjustedInput = {
+    ...input,
+    // Cap strength to preserve original image better
+    strength: Math.min(input.strength || 0.65, 0.75),
   };
 
-  try {
-    const response = await falRequest(model, payload);
-    const data = await response.json();
+  console.log(`Using model: ${model}, strength: ${adjustedInput.strength}`);
 
-    if (!response.ok) {
-      return {
-        requestId: '',
-        status: 'failed',
-        error: data.detail || 'Failed to start transformation',
-      };
-    }
-
-    return {
-      requestId: data.request_id,
-      status: 'pending',
-    };
-  } catch (error) {
-    return {
-      requestId: '',
-      status: 'failed',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    };
+  switch (model) {
+    case 'controlnet':
+      return transformWithControlNet(adjustedInput);
+    case 'flux-pro':
+      return transformWithFlux(adjustedInput);
+    case 'sdxl':
+      return transformWithSDXL(adjustedInput);
+    case 'flux':
+    default:
+      return transformImage(adjustedInput);
   }
-}
-
-export async function getTransformationStatus(requestId: string): Promise<FalQueueResult> {
-  if (!FAL_API_KEY) {
-    throw new Error('FAL_API_KEY is not configured');
-  }
-
-  try {
-    const response = await fetch(`${FAL_API_URL}/requests/${requestId}/status`, {
-      headers: {
-        'Authorization': `Key ${FAL_API_KEY}`,
-      },
-    });
-
-    const data = await response.json();
-
-    if (data.status === 'COMPLETED') {
-      // Fetch the result
-      const resultResponse = await fetch(`${FAL_API_URL}/requests/${requestId}`, {
-        headers: {
-          'Authorization': `Key ${FAL_API_KEY}`,
-        },
-      });
-      const result = await resultResponse.json();
-
-      return {
-        requestId,
-        status: 'completed',
-        outputUrl: result.images?.[0]?.url,
-        processingTime: result.timings?.inference,
-        seed: result.seed,
-      };
-    }
-
-    if (data.status === 'FAILED') {
-      return {
-        requestId,
-        status: 'failed',
-        error: data.error || 'Transformation failed',
-      };
-    }
-
-    return {
-      requestId,
-      status: data.status === 'IN_PROGRESS' ? 'processing' : 'pending',
-    };
-  } catch (error) {
-    return {
-      requestId,
-      status: 'failed',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    };
-  }
-}
-
-export async function cancelTransformation(requestId: string): Promise<boolean> {
-  if (!FAL_API_KEY) return false;
-
-  try {
-    const response = await fetch(`${FAL_API_URL}/requests/${requestId}/cancel`, {
-      method: 'PUT',
-      headers: {
-        'Authorization': `Key ${FAL_API_KEY}`,
-      },
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
-}
-
-export function parseWebhookPayload(body: unknown): FalWebhookPayload | null {
-  if (!body || typeof body !== 'object') return null;
-  
-  const payload = body as FalWebhookPayload;
-  if (!payload.request_id || !payload.status) return null;
-  
-  return payload;
 }

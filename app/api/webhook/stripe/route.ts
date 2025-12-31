@@ -165,9 +165,11 @@ export async function POST(request: NextRequest) {
           period_end: invoice.period_end ? new Date(invoice.period_end * 1000).toISOString() : null,
         });
 
-        // Reset daily transform count on new billing period
+        // FIXED: Reset daily transform count on new billing period
+        // Using correct column name: daily_transforms_used
         await supabase.from('profiles').update({
-          daily_transform_count: 0,
+          daily_transforms_used: 0,
+          daily_reset_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         }).eq('id', profile.id);
 
