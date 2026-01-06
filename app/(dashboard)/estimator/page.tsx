@@ -7,14 +7,11 @@ import {
   DollarSign,
   MapPin,
   Ruler,
-  TrendingUp,
   Loader2,
   ChevronDown,
   ChevronUp,
-  Plus,
   X,
   Wand2,
-  ArrowRight,
   Layers,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { PageHeader, SectionHeader } from '@/components/ui/section-header';
+import { PageHeader } from '@/components/ui/section-header';
 import { StatCard, StatGroup } from '@/components/ui/stat-card';
 import {
   CostRangeDisplay,
@@ -37,7 +34,7 @@ import {
   ROIIndicator,
   CostDisclaimer,
 } from '@/components/ui/cost-display';
-import { TransformationTypeSelector, SelectedTypesDisplay } from '@/components/transform/type-selector';
+import { TransformationTypeSelector } from '@/components/transform/type-selector';
 import { ProjectStackTimeline } from '@/components/timeline/project-timeline';
 import {
   calculateCostEstimate,
@@ -48,7 +45,6 @@ import {
   type ProjectStackEstimate,
 } from '@/lib/utils/cost-calculator';
 import { TRANSFORMATION_TYPES, REGIONS, type TransformationTypeId, type RegionId } from '@/lib/constants';
-import { cn } from '@/lib/utils';
 
 // =============================================================================
 // ESTIMATOR PAGE

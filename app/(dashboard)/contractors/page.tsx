@@ -1,17 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import {
   Search,
   MapPin,
   Star,
-  Phone,
-  Mail,
-  ExternalLink,
-  Filter,
-  ChevronDown,
   CheckCircle,
   Clock,
   DollarSign,
@@ -22,13 +16,11 @@ import {
   TreeDeciduous,
   Paintbrush,
   Loader2,
-  Plus,
   MessageSquare,
-  Calendar,
   Shield,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -48,7 +40,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/section-header';
 import { toast } from '@/lib/hooks/use-toast';

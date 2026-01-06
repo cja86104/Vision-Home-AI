@@ -16,12 +16,11 @@ import {
   HelpCircle,
   ExternalLink,
   Zap,
-  Shield,
   Users,
   FileQuestion,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/section-header';
 import { cn } from '@/lib/utils';

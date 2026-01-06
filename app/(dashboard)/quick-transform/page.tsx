@@ -12,8 +12,6 @@ import {
   Upload,
   ImagePlus,
   Sparkles,
-  Palette,
-  DollarSign,
   ChevronRight,
   X,
   Download,
@@ -28,7 +26,7 @@ import { Separator } from '@/components/ui/separator';
 import { ImageCompareSlider } from '@/components/compare/image-compare';
 import { toast } from '@/lib/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { getStyleById, ALL_STYLES, type StyleData } from '@/lib/data/styles';
+import { getStyleById, type StyleData } from '@/lib/data/styles';
 
 // =============================================================================
 // TYPES
@@ -59,17 +57,17 @@ export default function QuickTransformPage() {
   const [selectedProject, setSelectedProject] = React.useState<ExistingProject | null>(null);
   const [uploadedImage, setUploadedImage] = React.useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = React.useState<File | null>(null);
-  const [isUploading, setIsUploading] = React.useState(false);
+  const [, setIsUploading] = React.useState(false);
 
   // Processing state
-  const [isProcessing, setIsProcessing] = React.useState(false);
+  const [, setIsProcessing] = React.useState(false);
   const [progress, setProgress] = React.useState(0);
   const [statusMessage, setStatusMessage] = React.useState('');
 
   // Result state
   const [resultUrl, setResultUrl] = React.useState<string | null>(null);
   const [projectId, setProjectId] = React.useState<string | null>(null);
-  const [transformationId, setTransformationId] = React.useState<string | null>(null);
+  const [, setTransformationId] = React.useState<string | null>(null);
 
   // =============================================================================
   // LOAD STYLE AND PROJECTS

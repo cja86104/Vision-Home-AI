@@ -5,23 +5,20 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
-  ArrowLeft,
   Wand2,
   Settings,
-  Download,
   Share2,
   Trash2,
   MoreHorizontal,
   Calendar,
   DollarSign,
   Clock,
-  MapPin,
   Plus,
   Eye,
   Layers,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,11 +27,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PageHeader, SectionHeader, EmptyState } from '@/components/ui/section-header';
+import { PageHeader, EmptyState } from '@/components/ui/section-header';
 import { StatCard } from '@/components/ui/stat-card';
 import { CostRangeDisplay, CostDisclaimer } from '@/components/ui/cost-display';
-import { ImageCompareSlider, TransformationGallery } from '@/components/compare/image-compare';
-import { ProjectTimeline, ProjectStackTimeline } from '@/components/timeline/project-timeline';
+import { ImageCompareSlider } from '@/components/compare/image-compare';
+import { ProjectTimeline } from '@/components/timeline/project-timeline';
 import { toast } from '@/lib/hooks/use-toast';
 import { formatCurrency, formatDate, formatRelativeTime } from '@/lib/utils/format';
 import { TRANSFORMATION_TYPES } from '@/lib/constants';
@@ -411,7 +408,7 @@ export default function ProjectDetailPage() {
             <Card>
               <CardContent className="pt-6">
                 <ProjectTimeline
-                  phases={project.transformations.map((t, i) => ({
+                  phases={project.transformations.map((t) => ({
                     id: t.id,
                     name: TRANSFORMATION_TYPES[t.transformation_type as keyof typeof TRANSFORMATION_TYPES]?.name || t.transformation_type,
                     status: t.status === 'completed' ? 'completed' : t.status === 'processing' ? 'active' : 'pending',
