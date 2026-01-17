@@ -52,10 +52,10 @@ export default function LoginPage() {
       toast.success({ title: 'Welcome back!' });
       router.push(redirectTo);
       router.refresh();
-    } catch (error) {
+    } catch (err) {
       toast.error({
         title: 'Login failed',
-        description: error instanceof Error ? error.message : 'Please check your credentials',
+        description: err instanceof Error ? err.message : 'Please check your credentials',
       });
     } finally {
       setIsLoading(false);
@@ -78,7 +78,7 @@ export default function LoginPage() {
       } else {
         throw new Error('Failed to initiate Google login');
       }
-    } catch (error) {
+    } catch {
       toast.error({ title: 'Google login failed' });
       setIsGoogleLoading(false);
     }

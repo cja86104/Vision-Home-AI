@@ -48,7 +48,7 @@ export interface TransformationResult {
 export async function transformImage(input: TransformationInput): Promise<TransformationResult> {
   ensureConfigured();
   
-  const { imageUrl, prompt, strength = 0.65, negativePrompt } = input;
+  const { imageUrl, prompt, strength = 0.65, negativePrompt: _negativePrompt } = input;
 
   console.log('Starting img2img transformation:', {
     imageUrl: imageUrl.substring(0, 50) + '...',

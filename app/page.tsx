@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   Zap,
   ArrowRight,
@@ -12,8 +11,6 @@ import {
   Sofa,
   Sparkles,
   CheckCircle,
-  Star,
-  Play,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';

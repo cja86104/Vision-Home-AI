@@ -4,7 +4,6 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
   User,
-  Mail,
   Lock,
   Bell,
   Trash2,
@@ -83,8 +82,8 @@ export default function AccountSettingsPage() {
           setEmailTips(data.notifications?.tips ?? true);
           setEmailMarketing(data.notifications?.marketing ?? false);
         }
-      } catch (error) {
-        console.error('Failed to fetch profile:', error);
+      } catch (err) {
+        console.error('Failed to fetch profile:', err);
       } finally {
         setIsLoadingProfile(false);
       }
@@ -117,10 +116,10 @@ export default function AccountSettingsPage() {
         const data = await res.json();
         throw new Error(data.error || 'Failed to update profile');
       }
-    } catch (error) {
+    } catch (err) {
       toast.error({
         title: 'Update failed',
-        description: error instanceof Error ? error.message : 'Please try again',
+        description: err instanceof Error ? err.message : 'Please try again',
       });
     } finally {
       setIsSavingProfile(false);
@@ -164,10 +163,10 @@ export default function AccountSettingsPage() {
         const data = await res.json();
         throw new Error(data.error || 'Failed to update password');
       }
-    } catch (error) {
+    } catch (err) {
       toast.error({
         title: 'Password update failed',
-        description: error instanceof Error ? error.message : 'Please try again',
+        description: err instanceof Error ? err.message : 'Please try again',
       });
     } finally {
       setIsSavingPassword(false);
@@ -196,7 +195,7 @@ export default function AccountSettingsPage() {
       } else {
         throw new Error('Failed to save preferences');
       }
-    } catch (error) {
+    } catch {
       toast.error({ title: 'Failed to save preferences' });
     } finally {
       setIsSavingNotifications(false);
@@ -225,7 +224,7 @@ export default function AccountSettingsPage() {
       } else {
         throw new Error('Failed to delete account');
       }
-    } catch (error) {
+    } catch {
       toast.error({ title: 'Failed to delete account' });
     } finally {
       setIsDeleting(false);

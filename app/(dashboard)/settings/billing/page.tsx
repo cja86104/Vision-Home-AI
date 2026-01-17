@@ -1,7 +1,6 @@
-pag'use client';
+'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import {
   CreditCard,
   Check,
@@ -12,7 +11,6 @@ import {
   Calendar,
   AlertCircle,
   Loader2,
-  ExternalLink,
   Receipt,
   BarChart3,
 } from 'lucide-react';
@@ -95,7 +93,7 @@ export default function BillingSettingsPage() {
           const data = await invoicesRes.json();
           setInvoices(data.invoices || []);
         }
-      } catch (error) {
+      } catch {
         console.error('Failed to fetch billing data:', error);
       } finally {
         setIsLoading(false);
@@ -126,7 +124,7 @@ export default function BillingSettingsPage() {
       } else {
         throw new Error('Failed to create checkout session');
       }
-    } catch (error) {
+    } catch {
       toast.error({ title: 'Failed to start checkout' });
     } finally {
       setIsUpgrading(false);
@@ -145,7 +143,7 @@ export default function BillingSettingsPage() {
       } else {
         throw new Error('Failed to open billing portal');
       }
-    } catch (error) {
+    } catch {
       toast.error({ title: 'Failed to open billing portal' });
     } finally {
       setIsManaging(false);
@@ -170,7 +168,7 @@ export default function BillingSettingsPage() {
       } else {
         throw new Error('Failed to cancel subscription');
       }
-    } catch (error) {
+    } catch {
       toast.error({ title: 'Failed to cancel subscription' });
     } finally {
       setIsCanceling(false);
