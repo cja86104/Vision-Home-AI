@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils/format';
-import { AlertCircle, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { AlertCircle, TrendingUp, TrendingDown, Minus, Info } from 'lucide-react';
 
 // =============================================================================
 // TYPES
@@ -23,7 +23,8 @@ interface CostRangeDisplayProps {
   range: CostRange;
   label?: string;
   showMid?: boolean;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'default' | 'lg';
+  variant?: 'default' | 'compact' | 'expanded';
   className?: string;
 }
 
@@ -32,8 +33,12 @@ export function CostRangeDisplay({
   label,
   showMid = true,
   size = 'md',
+  variant = 'default',
   className,
 }: CostRangeDisplayProps) {
+  // Normalize size - 'default' maps to 'md' for backwards compatibility
+  const normalizedSize = size === 'default' ? 'md' : size;
+  
   const sizeClasses = {
     sm: 'text-sm',
     md: 'text-base',
@@ -46,17 +51,65 @@ export function CostRangeDisplay({
     lg: 'text-3xl font-bold',
   };
 
+  const expandedSizeStyles = {
+    sm: { label: 'text-xs', low: 'text-lg', mid: 'text-2xl', high: 'text-lg', range: 'text-xs' },
+    md: { label: 'text-sm', low: 'text-xl', mid: 'text-3xl', high: 'text-xl', range: 'text-sm' },
+    lg: { label: 'text-base', low: 'text-2xl', mid: 'text-4xl', high: 'text-2xl', range: 'text-base' },
+  };
+
+  // Compact variant
+  if (variant === 'compact') {
+    return (
+      <div className={cn('space-y-1', className)}>
+        {label && <p className={cn('text-muted-foreground', expandedSizeStyles[normalizedSize].label)}>{label}</p>}
+        <p className={cn('font-semibold', expandedSizeStyles[normalizedSize].range)}>
+          {formatCurrency(range.low)} – {formatCurrency(range.high)}
+        </p>
+      </div>
+    );
+  }
+
+  // Expanded variant - shows low/mid/high in colored boxes
+  if (variant === 'expanded') {
+    return (
+      <div className={cn('space-y-3', className)}>
+        {label && <p className={cn('font-medium', expandedSizeStyles[normalizedSize].label)}>{label}</p>}
+        <div className="grid grid-cols-3 gap-4">
+          <div className="text-center p-3 rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800">
+            <p className="text-xs font-medium text-green-600 dark:text-green-400 mb-1">Low</p>
+            <p className={cn('font-bold text-green-700 dark:text-green-300', expandedSizeStyles[normalizedSize].low)}>
+              {formatCurrency(range.low)}
+            </p>
+          </div>
+          <div className="text-center p-3 rounded-lg bg-primary/5 border border-primary/20">
+            <p className="text-xs font-medium text-primary mb-1">Average</p>
+            <p className={cn('font-bold text-primary', expandedSizeStyles[normalizedSize].mid)}>
+              {formatCurrency(range.mid)}
+            </p>
+          </div>
+          <div className="text-center p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+            <p className="text-xs font-medium text-amber-600 dark:text-amber-400 mb-1">High</p>
+            <p className={cn('font-bold text-amber-700 dark:text-amber-300', expandedSizeStyles[normalizedSize].high)}>
+              {formatCurrency(range.high)}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Default variant
   return (
     <div className={cn('space-y-1', className)}>
       {label && (
         <p className="text-sm text-muted-foreground">{label}</p>
       )}
       {showMid && (
-        <p className={cn(midSizeClasses[size])}>
+        <p className={cn(midSizeClasses[normalizedSize])}>
           {formatCurrency(range.mid)}
         </p>
       )}
-      <p className={cn(sizeClasses[size], 'text-muted-foreground')}>
+      <p className={cn(sizeClasses[normalizedSize], 'text-muted-foreground')}>
         {formatCurrency(range.low)} - {formatCurrency(range.high)}
       </p>
     </div>
@@ -120,7 +173,7 @@ export function CostComparison({
 }
 
 // =============================================================================
-// COST BREAKDOWN
+// COST BREAKDOWN (List style)
 // =============================================================================
 
 interface CostBreakdownItem {
@@ -174,14 +227,259 @@ export function CostBreakdown({ items, total, className }: CostBreakdownProps) {
 }
 
 // =============================================================================
-// COST DISCLAIMER
+// COST BREAKDOWN BAR (Visual bar chart style)
+// =============================================================================
+
+interface CostBreakdownBarProps {
+  segments: Array<{
+    label: string;
+    value: number;
+    color: string;
+  }>;
+  total: number;
+  showLegend?: boolean;
+  className?: string;
+}
+
+export function CostBreakdownBar({
+  segments,
+  total,
+  showLegend = true,
+  className,
+}: CostBreakdownBarProps) {
+  return (
+    <div className={cn('space-y-3', className)}>
+      <div className="h-3 w-full rounded-full bg-muted overflow-hidden flex">
+        {segments.map((segment, index) => {
+          const width = (segment.value / total) * 100;
+          return (
+            <div
+              key={index}
+              className="h-full transition-all duration-300"
+              style={{
+                width: `${width}%`,
+                backgroundColor: segment.color,
+              }}
+            />
+          );
+        })}
+      </div>
+
+      {showLegend && (
+        <div className="flex flex-wrap gap-4">
+          {segments.map((segment, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <div
+                className="h-3 w-3 rounded-full"
+                style={{ backgroundColor: segment.color }}
+              />
+              <span className="text-sm">
+                {segment.label}:{' '}
+                <span className="font-medium">{formatCurrency(segment.value)}</span>
+                <span className="text-muted-foreground ml-1">
+                  ({Math.round((segment.value / total) * 100)}%)
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =============================================================================
+// COST LINE ITEM
+// =============================================================================
+
+interface CostLineItemProps {
+  name: string;
+  description?: string;
+  amount: number | CostRange;
+  quantity?: { value: number; unit: string };
+  className?: string;
+}
+
+export function CostLineItem({
+  name,
+  description,
+  amount,
+  quantity,
+  className,
+}: CostLineItemProps) {
+  const isRangeType = typeof amount === 'object' && 'low' in amount;
+
+  return (
+    <div className={cn('flex items-start justify-between gap-4 py-3', className)}>
+      <div className="flex-1 min-w-0">
+        <p className="font-medium">{name}</p>
+        {description && (
+          <p className="text-sm text-muted-foreground truncate">{description}</p>
+        )}
+        {quantity && (
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {quantity.value.toLocaleString()} {quantity.unit}
+          </p>
+        )}
+      </div>
+      <div className="text-right shrink-0">
+        {isRangeType ? (
+          <>
+            <p className="font-semibold">{formatCurrency((amount as CostRange).mid)}</p>
+            <p className="text-xs text-muted-foreground">
+              {formatCurrency((amount as CostRange).low)} – {formatCurrency((amount as CostRange).high)}
+            </p>
+          </>
+        ) : (
+          <p className="font-semibold">{formatCurrency(amount as number)}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// =============================================================================
+// ROI INDICATOR
+// =============================================================================
+
+interface ROIIndicatorProps {
+  roi: number;
+  valueAdd?: CostRange;
+  cost?: CostRange;
+  size?: 'sm' | 'default';
+  className?: string;
+}
+
+export function ROIIndicator({
+  roi,
+  valueAdd,
+  size = 'default',
+  className,
+}: ROIIndicatorProps) {
+  const roiPercent = Math.round(roi * 100);
+  const isPositive = roi >= 0.5;
+
+  const sizeStyles = {
+    sm: { icon: 'h-4 w-4', text: 'text-sm', value: 'text-lg' },
+    default: { icon: 'h-5 w-5', text: 'text-base', value: 'text-2xl' },
+  };
+
+  return (
+    <div className={cn('rounded-lg border p-4', className)}>
+      <div className="flex items-center gap-2 mb-2">
+        {isPositive ? (
+          <TrendingUp className={cn('text-green-600', sizeStyles[size].icon)} />
+        ) : (
+          <TrendingDown className={cn('text-amber-600', sizeStyles[size].icon)} />
+        )}
+        <span className={cn('font-medium', sizeStyles[size].text)}>Estimated ROI</span>
+      </div>
+      <p className={cn('font-bold', sizeStyles[size].value, isPositive ? 'text-green-600' : 'text-amber-600')}>
+        {roiPercent}%
+      </p>
+      {valueAdd && (
+        <p className="text-sm text-muted-foreground mt-1">
+          Adds {formatCurrency(valueAdd.mid)} to home value
+        </p>
+      )}
+    </div>
+  );
+}
+
+// =============================================================================
+// BUDGET METER
+// =============================================================================
+
+interface BudgetMeterProps {
+  budget: number;
+  spent: number;
+  committed?: number;
+  showLabels?: boolean;
+  className?: string;
+}
+
+export function BudgetMeter({
+  budget,
+  spent,
+  committed = 0,
+  showLabels = true,
+  className,
+}: BudgetMeterProps) {
+  const spentPercent = Math.min(100, (spent / budget) * 100);
+  const committedPercent = Math.min(100 - spentPercent, (committed / budget) * 100);
+  const remaining = budget - spent - committed;
+
+  const isOverBudget = spent + committed > budget;
+
+  return (
+    <div className={cn('space-y-2', className)}>
+      <div className="h-4 w-full rounded-full bg-muted overflow-hidden flex">
+        <div
+          className="h-full bg-primary transition-all duration-300"
+          style={{ width: `${spentPercent}%` }}
+        />
+        {committedPercent > 0 && (
+          <div
+            className="h-full bg-primary/50 transition-all duration-300"
+            style={{ width: `${committedPercent}%` }}
+          />
+        )}
+      </div>
+
+      {showLabels && (
+        <div className="flex justify-between text-sm">
+          <div>
+            <span className="font-medium">{formatCurrency(spent)}</span>
+            <span className="text-muted-foreground"> spent</span>
+            {committed > 0 && (
+              <span className="text-muted-foreground">
+                {' '}• {formatCurrency(committed)} committed
+              </span>
+            )}
+          </div>
+          <div className={cn(isOverBudget ? 'text-red-600' : 'text-muted-foreground')}>
+            {isOverBudget ? (
+              <span className="font-medium">
+                {formatCurrency(Math.abs(remaining))} over budget
+              </span>
+            ) : (
+              <span>
+                {formatCurrency(remaining)} of {formatCurrency(budget)} remaining
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =============================================================================
+// COST DISCLAIMER (Alert style)
 // =============================================================================
 
 interface CostDisclaimerProps {
   className?: string;
+  variant?: 'alert' | 'muted';
 }
 
-export function CostDisclaimer({ className }: CostDisclaimerProps) {
+export function CostDisclaimer({ className, variant = 'alert' }: CostDisclaimerProps) {
+  if (variant === 'muted') {
+    return (
+      <div className={cn('flex gap-3 rounded-lg border bg-muted/30 p-4', className)}>
+        <Info className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+        <div className="text-sm text-muted-foreground">
+          <p className="font-medium text-foreground mb-1">Estimate Disclaimer</p>
+          <p>
+            These estimates are based on regional averages and may vary based on specific
+            materials, contractor rates, site conditions, and current market factors.
+            We recommend getting multiple quotes from licensed contractors for accurate pricing.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={cn(
       'flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950/50',

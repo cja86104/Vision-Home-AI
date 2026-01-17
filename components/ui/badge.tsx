@@ -70,4 +70,75 @@ function StatusBadge({ status, className }: StatusBadgeProps) {
   );
 }
 
-export { Badge, badgeVariants, StatusBadge };
+// =============================================================================
+// COUNT BADGE (Notification count)
+// =============================================================================
+
+interface CountBadgeProps {
+  count: number;
+  max?: number;
+  className?: string;
+}
+
+function CountBadge({ count, max = 99, className }: CountBadgeProps) {
+  if (count <= 0) return null;
+
+  const displayCount = count > max ? `${max}+` : count.toString();
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center justify-center rounded-full bg-destructive text-destructive-foreground',
+        'min-w-[1.25rem] h-5 px-1.5 text-xs font-semibold',
+        className
+      )}
+    >
+      {displayCount}
+    </span>
+  );
+}
+
+// =============================================================================
+// SUBSCRIPTION BADGE
+// =============================================================================
+
+interface SubscriptionBadgeProps {
+  tier: 'pro' | 'business' | 'enterprise';
+  size?: 'sm' | 'md';
+  className?: string;
+}
+
+function SubscriptionBadge({ tier, size = 'md', className }: SubscriptionBadgeProps) {
+  const tierConfig: Record<string, { label: string; className: string }> = {
+    pro: {
+      label: 'Pro',
+      className: 'bg-primary/10 text-primary border-primary/20',
+    },
+    business: {
+      label: 'Business',
+      className: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800',
+    },
+    enterprise: {
+      label: 'Enterprise',
+      className: 'bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800',
+    },
+  };
+
+  const config = tierConfig[tier] || tierConfig.pro;
+  const sizeClasses = size === 'sm' ? 'text-[10px] px-1.5 py-0' : 'text-xs px-2 py-0.5';
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full border font-medium',
+        sizeClasses,
+        config.className,
+        className
+      )}
+    >
+      {config.label}
+    </span>
+  );
+}
+
+export { Badge, badgeVariants, StatusBadge, CountBadge, SubscriptionBadge };

@@ -9,26 +9,22 @@ import {
   ArrowRight,
   Sparkles,
   Heart,
-  X,
   Filter,
   Grid3X3,
   LayoutList,
   ChevronRight,
   Check,
-  Clock,
   DollarSign,
   Palette,
   Star,
   TrendingUp,
   Zap,
   HelpCircle,
-  ExternalLink,
   Share2,
-  Bookmark,
   ChevronLeft,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -41,12 +37,10 @@ import {
   STYLE_QUIZ,
   getFeaturedStyles,
   getNewStyles,
-  getStyleById,
   getCollectionStyles,
   calculateQuizResults,
   type StyleData,
   type StyleCollection,
-  type QuizQuestion,
 } from '@/lib/data/styles';
 
 // =============================================================================

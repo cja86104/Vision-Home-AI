@@ -6,7 +6,6 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
-  Upload,
   MapPin,
   Check,
   Loader2,
@@ -26,7 +25,6 @@ import {
 import { PageHeader } from '@/components/ui/section-header';
 import { ImageUpload } from '@/components/ui/image-upload';
 import { toast } from '@/lib/hooks/use-toast';
-import { cn } from '@/lib/utils';
 
 // =============================================================================
 // US STATES

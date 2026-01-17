@@ -2,14 +2,12 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   Plus,
   Wand2,
   FolderOpen,
   TrendingUp,
   DollarSign,
-  Calendar,
   ArrowRight,
   Sparkles,
   Calculator,
@@ -18,7 +16,7 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatCard, StatGroup } from '@/components/ui/stat-card';
 import { PageHeader, SectionHeader, EmptyState } from '@/components/ui/section-header';
 import { ProjectCard, ProjectCardSkeleton } from '@/components/projects/project-card';
@@ -100,7 +98,6 @@ const QUICK_ACTIONS = [
 // =============================================================================
 
 export default function DashboardPage() {
-  const router = useRouter();
   const [stats, setStats] = React.useState<DashboardStats | null>(null);
   const [recentProjects, setRecentProjects] = React.useState<RecentProject[]>([]);
   const [recentActivity, setRecentActivity] = React.useState<RecentActivity[]>([]);

@@ -17,10 +17,7 @@ import {
   Palette,
   DollarSign,
   Plus,
-  Minus,
   Info,
-  ChevronDown,
-  ChevronUp,
   Clock,
   Wrench,
   CheckCircle2,
@@ -48,7 +45,7 @@ import {
   ALL_TRANSFORMATION_CONFIGS,
   type TransformationTypeId,
 } from '@/lib/constants';
-import type { MaterialOption, FeatureOption, TransformationCategory } from '@/lib/constants/transformation-configs-part1';
+import type { MaterialOption, TransformationCategory } from '@/lib/constants/transformation-configs-part1';
 
 // =============================================================================
 // TYPES
@@ -85,7 +82,7 @@ function calculateCosts(
   material: MaterialOption | undefined,
   dimensions: DimensionValues,
   selectedFeatures: SelectedFeature[],
-  selectedColor: string | undefined
+  _selectedColor: string | undefined
 ): { materialCost: { low: number; mid: number; high: number }; laborCost: { low: number; mid: number; high: number }; featureCost: { low: number; mid: number; high: number }; totalCost: { low: number; mid: number; high: number } } {
   if (!config || !material) {
     return {
@@ -122,7 +119,7 @@ function calculateCosts(
   };
 
   // Feature costs
-  let featureCost = { low: 0, mid: 0, high: 0 };
+  const featureCost = { low: 0, mid: 0, high: 0 };
   selectedFeatures.forEach((sf) => {
     const feature = config.features.find((f) => f.id === sf.id);
     if (feature) {
@@ -179,13 +176,13 @@ export default function ProjectTransformPage() {
   const [timeOfDay, setTimeOfDay] = React.useState<keyof typeof TIME_OF_DAY | undefined>();
 
   // Processing state
-  const [isProcessing, setIsProcessing] = React.useState(false);
+  const [, setIsProcessing] = React.useState(false);
   const [progress, setProgress] = React.useState(0);
   const [statusMessage, setStatusMessage] = React.useState('');
 
   // Result state
   const [resultUrl, setResultUrl] = React.useState<string | null>(null);
-  const [transformationId, setTransformationId] = React.useState<string | null>(null);
+  const [, setTransformationId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
   // Derived state
