@@ -47,4 +47,47 @@ const AvatarFallback = React.forwardRef<
 ));
 AvatarFallback.displayName = AvatarPrimitive.Fallback.displayName;
 
-export { Avatar, AvatarImage, AvatarFallback };
+// =============================================================================
+// USER AVATAR COMPONENT
+// =============================================================================
+
+interface UserAvatarProps {
+  user?: {
+    name?: string | null;
+    email?: string | null;
+    avatarUrl?: string | null;
+  };
+  src?: string | null;
+  fallback?: string;
+  className?: string;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+function UserAvatar({ user, src, fallback, className, size = 'md' }: UserAvatarProps) {
+  const sizeClasses = {
+    sm: 'h-8 w-8',
+    md: 'h-10 w-10',
+    lg: 'h-12 w-12',
+  };
+
+  const avatarSrc = src || user?.avatarUrl;
+  const name = fallback || user?.name || user?.email || '?';
+  
+  const initials = name
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+
+  return (
+    <Avatar className={cn(sizeClasses[size], className)}>
+      {avatarSrc && <AvatarImage src={avatarSrc} alt={name} />}
+      <AvatarFallback className="bg-primary/10 text-primary font-medium">
+        {initials}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+export { Avatar, AvatarImage, AvatarFallback, UserAvatar };

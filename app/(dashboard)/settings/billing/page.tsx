@@ -93,8 +93,8 @@ export default function BillingSettingsPage() {
           const data = await invoicesRes.json();
           setInvoices(data.invoices || []);
         }
-      } catch {
-        console.error('Failed to fetch billing data:', error);
+      } catch (err) {
+        console.error('Failed to fetch billing data:', err);
       } finally {
         setIsLoading(false);
       }

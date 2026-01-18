@@ -448,11 +448,25 @@ export function optimizeForBudget(
 // FORMAT HELPERS
 // =============================================================================
 
-export function formatCurrency(value: number): string {
+export function formatCurrency(
+  value: number,
+  options?: { compact?: boolean; decimals?: number }
+): string {
+  const { compact = false, decimals = 0 } = options || {};
+
+  if (compact && Math.abs(value) >= 1000) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(value);
+  }
+
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-    maximumFractionDigits: 0,
+    maximumFractionDigits: decimals,
   }).format(value);
 }
 

@@ -298,7 +298,16 @@ export type TransformationCategoryId = keyof typeof TRANSFORMATION_CATEGORIES;
 // REGIONAL PRICING MULTIPLIERS
 // =============================================================================
 
-export const REGIONS = {
+interface Region {
+  id: string;
+  name: string;
+  states: readonly string[];
+  laborMult: number;
+  materialMult: number;
+  permitMult: number;
+}
+
+export const REGIONS: Record<string, Region> = {
   northeast: {
     id: 'northeast',
     name: 'Northeast',
@@ -347,7 +356,7 @@ export const REGIONS = {
     materialMult: 1.05,
     permitMult: 1.10,
   },
-} as const;
+};
 
 export type RegionId = keyof typeof REGIONS;
 

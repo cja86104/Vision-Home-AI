@@ -221,7 +221,7 @@ export default function QuickTransformPage() {
         const uploadData = await uploadRes.json();
         currentProjectId = uploadData.projectId;
         imageUrl = uploadData.imageUrl;
-        setProjectId(currentProjectId);
+        setProjectId(currentProjectId ?? null);
       } else {
         setProjectId(currentProjectId || null);
       }

@@ -270,3 +270,21 @@ export async function transform(
       return transformImage(adjustedInput);
   }
 }
+
+// =============================================================================
+// CANCEL TRANSFORMATION
+// =============================================================================
+
+export async function cancelTransformation(requestId: string): Promise<void> {
+  ensureConfigured();
+  
+  try {
+    // FAL.ai doesn't have a direct cancel API, but we can try to cancel the queue
+    await fal.queue.cancel('fal-ai/flux/dev/image-to-image', {
+      requestId,
+    });
+  } catch (error) {
+    console.error('Failed to cancel FAL request:', error);
+    // Don't throw - the transformation might have already completed
+  }
+}

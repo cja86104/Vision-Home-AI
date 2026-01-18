@@ -12,15 +12,18 @@ export type Material = Database['public']['Tables']['materials']['Row'];
 export type RegionalPricing = Database['public']['Tables']['regional_pricing']['Row'];
 export type CostEstimate = Database['public']['Tables']['cost_estimates']['Row'];
 export type TransformationCache = Database['public']['Tables']['transformation_cache']['Row'];
+export type Contractor = Database['public']['Tables']['contractors']['Row'];
+export type QuoteRequest = Database['public']['Tables']['quote_requests']['Row'];
 
 // =============================================================================
 // ENUM TYPES
 // =============================================================================
 
-export type SubscriptionTier = Database['public']['Enums']['subscription_tier'];
-export type ProjectStatus = Database['public']['Enums']['project_status'];
-export type TransformationStatus = Database['public']['Enums']['transformation_status'];
-export type TransformationType = Database['public']['Enums']['transformation_type'];
+export type SubscriptionTier = 'free' | 'pro' | 'business' | 'enterprise';
+export type SubscriptionStatus = 'active' | 'canceled' | 'past_due' | 'trialing';
+export type ProjectStatus = 'draft' | 'active' | 'archived' | 'completed';
+export type TransformationStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
+export type TransformationType = 'exterior_style' | 'interior_style' | 'landscaping' | 'seasonal' | 'renovation' | 'custom';
 
 // =============================================================================
 // API RESPONSE TYPES

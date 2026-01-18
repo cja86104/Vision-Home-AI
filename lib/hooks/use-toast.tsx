@@ -99,7 +99,7 @@ export function useToast() {
 // For use outside of React components
 let toastFn: ((options: ToastOptions) => void) | null = null;
 
-export function setToastFunction(fn: (options: ToastOptions) => void) {
+export function setToastFunction(fn: ((options: ToastOptions) => void) | null) {
   toastFn = fn;
 }
 

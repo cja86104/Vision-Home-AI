@@ -2,7 +2,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import type { Database } from '@/types/database';
 
 // =============================================================================
-// BROWSER CLIENT (SINGLETON)
+// BROWSER CLIENT (SINGLETON) WITH PROPER DATABASE TYPING
 // =============================================================================
 
 let browserClient: ReturnType<typeof createBrowserClient<Database>> | null = null;

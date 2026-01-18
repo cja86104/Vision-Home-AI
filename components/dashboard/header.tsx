@@ -344,7 +344,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
                 email: user.email,
                 avatarUrl: user.avatarUrl,
               }}
-              size="default"
+              size="md"
             />
             <div className="flex-1 overflow-hidden">
               <p className="truncate text-sm font-medium text-white">

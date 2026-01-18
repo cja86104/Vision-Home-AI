@@ -1,9 +1,9 @@
-import { createServerClient as createSupabaseServerClient } from '@supabase/ssr';
+import { createServerClient as createSupabaseServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import type { Database } from '@/types/database';
 
 // =============================================================================
-// CREATE SERVER CLIENT
+// CREATE SERVER CLIENT WITH PROPER DATABASE TYPING
 // =============================================================================
 
 export async function createServerClient() {
@@ -17,12 +17,12 @@ export async function createServerClient() {
         getAll() {
           return cookieStore.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet: Array<{ name: string; value: string; options?: CookieOptions }>) {
           try {
             cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options);
+              cookieStore.set(name, value, options as Parameters<typeof cookieStore.set>[2]);
             });
-          } catch (error) {
+          } catch {
             // Ignore errors in read-only contexts (e.g., middleware)
           }
         },

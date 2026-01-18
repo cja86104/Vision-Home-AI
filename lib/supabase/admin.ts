@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 
 // =============================================================================
-// ADMIN CLIENT (Server-side only, bypasses RLS)
+// ADMIN CLIENT (Server-side only, bypasses RLS) WITH PROPER DATABASE TYPING
 // =============================================================================
 
 let adminClient: ReturnType<typeof createClient<Database>> | null = null;
