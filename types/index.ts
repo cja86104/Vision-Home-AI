@@ -16,6 +16,7 @@ export interface UserWithProfile {
   } | null;
 }
 
+<<<<<<< HEAD
 // Navigation item
 export interface NavItem {
   title: string;
@@ -26,6 +27,18 @@ export interface NavItem {
   external?: boolean;
   children?: NavItem[];
 }
+=======
+export type Profile = Database['public']['Tables']['profiles']['Row'];
+export type Project = Database['public']['Tables']['projects']['Row'];
+export type Transformation = Database['public']['Tables']['transformations']['Row'];
+export type StylePreset = Database['public']['Tables']['style_presets']['Row'];
+export type Material = Database['public']['Tables']['materials']['Row'];
+export type RegionalPricing = Database['public']['Tables']['regional_pricing']['Row'];
+export type CostEstimate = Database['public']['Tables']['cost_estimates']['Row'];
+export type TransformationCache = Database['public']['Tables']['transformation_cache']['Row'];
+export type Contractor = Database['public']['Tables']['contractors']['Row'];
+export type QuoteRequest = Database['public']['Tables']['quote_requests']['Row'];
+>>>>>>> dccf8fb320fb92697c12741ac812120be860cfb8
 
 // Breadcrumb item
 export interface BreadcrumbItem {
@@ -33,10 +46,27 @@ export interface BreadcrumbItem {
   href?: string;
 }
 
+<<<<<<< HEAD
 // Pagination
 export interface PaginationParams {
   page: number;
   pageSize: number;
+=======
+export type SubscriptionTier = 'free' | 'pro' | 'business' | 'enterprise';
+export type SubscriptionStatus = 'active' | 'canceled' | 'past_due' | 'trialing';
+export type ProjectStatus = 'draft' | 'active' | 'archived' | 'completed';
+export type TransformationStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
+export type TransformationType = 'exterior_style' | 'interior_style' | 'landscaping' | 'seasonal' | 'renovation' | 'custom';
+
+// =============================================================================
+// API RESPONSE TYPES
+// =============================================================================
+
+export interface ApiResponse<T = unknown> {
+  success: boolean;
+  data?: T;
+  error?: string;
+>>>>>>> dccf8fb320fb92697c12741ac812120be860cfb8
 }
 
 export interface PaginatedResponse<T> {

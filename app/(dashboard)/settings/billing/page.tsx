@@ -1,5 +1,6 @@
 'use client';
 
+<<<<<<< HEAD
 import { useState } from 'react';
 import { useWorkspace } from '@/lib/workspace-context';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -15,14 +16,22 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
+=======
+import * as React from 'react';
+>>>>>>> dccf8fb320fb92697c12741ac812120be860cfb8
 import {
   CreditCard,
   Check,
   Zap,
   Crown,
   Loader2,
+<<<<<<< HEAD
   ExternalLink,
   Shield,
+=======
+  Receipt,
+  BarChart3,
+>>>>>>> dccf8fb320fb92697c12741ac812120be860cfb8
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PLAN_LIMITS, formatLimit } from '@/types/workspace';
@@ -82,8 +91,51 @@ export default function BillingSettingsPage() {
   const currentPlan = currentWorkspace?.plan || 'free';
   const limits = currentWorkspace?.plan_limits || PLAN_LIMITS.free;
 
+<<<<<<< HEAD
   const handleUpgrade = async (planId: string) => {
     setIsLoading(planId);
+=======
+  React.useEffect(() => {
+    async function fetchBillingData() {
+      setIsLoading(true);
+      try {
+        const [subRes, usageRes, invoicesRes] = await Promise.all([
+          fetch('/api/billing/subscription'),
+          fetch('/api/billing/usage'),
+          fetch('/api/billing/invoices'),
+        ]);
+
+        if (subRes.ok) {
+          const data = await subRes.json();
+          setSubscription(data);
+        }
+
+        if (usageRes.ok) {
+          const data = await usageRes.json();
+          setUsage(data);
+        }
+
+        if (invoicesRes.ok) {
+          const data = await invoicesRes.json();
+          setInvoices(data.invoices || []);
+        }
+      } catch (err) {
+        console.error('Failed to fetch billing data:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchBillingData();
+  }, []);
+
+  // =============================================================================
+  // ACTIONS
+  // =============================================================================
+
+  const handleUpgrade = async (tier: 'pro' | 'business') => {
+    setIsUpgrading(true);
+>>>>>>> dccf8fb320fb92697c12741ac812120be860cfb8
     try {
       const response = await fetch('/api/billing/checkout', {
         method: 'POST',
@@ -97,6 +149,7 @@ export default function BillingSettingsPage() {
       if (!response.ok) {
         throw new Error('Failed to create checkout session');
       }
+<<<<<<< HEAD
 
       const { url } = await response.json();
       if (url) {
@@ -104,6 +157,10 @@ export default function BillingSettingsPage() {
       }
     } catch (error) {
       toast.error('Failed to start checkout');
+=======
+    } catch {
+      toast.error({ title: 'Failed to start checkout' });
+>>>>>>> dccf8fb320fb92697c12741ac812120be860cfb8
     } finally {
       setIsLoading(null);
     }
@@ -128,14 +185,52 @@ export default function BillingSettingsPage() {
       if (url) {
         window.location.href = url;
       }
+<<<<<<< HEAD
     } catch (error) {
       toast.error('Failed to access billing portal');
+=======
+    } catch {
+      toast.error({ title: 'Failed to open billing portal' });
+>>>>>>> dccf8fb320fb92697c12741ac812120be860cfb8
     } finally {
       setIsLoading(null);
     }
   };
 
+<<<<<<< HEAD
   if (workspaceLoading) {
+=======
+  const handleCancelSubscription = async () => {
+    if (!confirm('Are you sure you want to cancel your subscription? You\'ll retain access until the end of your billing period.')) {
+      return;
+    }
+
+    setIsCanceling(true);
+    try {
+      const res = await fetch('/api/billing/cancel', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setSubscription(data.subscription);
+        toast.success({
+          title: 'Subscription canceled',
+          description: 'You\'ll retain access until the end of your billing period',
+        });
+      } else {
+        throw new Error('Failed to cancel subscription');
+      }
+    } catch {
+      toast.error({ title: 'Failed to cancel subscription' });
+    } finally {
+      setIsCanceling(false);
+    }
+  };
+
+  // =============================================================================
+  // RENDER
+  // =============================================================================
+
+  if (isLoading) {
+>>>>>>> dccf8fb320fb92697c12741ac812120be860cfb8
     return (
       <div className="space-y-6">
         <Skeleton className="h-10 w-48" />

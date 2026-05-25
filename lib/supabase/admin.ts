@@ -1,5 +1,16 @@
+<<<<<<< HEAD
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
+=======
+import { createClient } from '@supabase/supabase-js';
+import type { Database } from '@/types/database';
+
+// =============================================================================
+// ADMIN CLIENT (Server-side only, bypasses RLS) WITH PROPER DATABASE TYPING
+// =============================================================================
+
+let adminClient: ReturnType<typeof createClient<Database>> | null = null;
+>>>>>>> dccf8fb320fb92697c12741ac812120be860cfb8
 
 // Admin client with service role - bypasses RLS
 // Only use server-side for admin operations

@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import Link from "next/link";
+=======
+import Link from 'next/link';
+>>>>>>> dccf8fb320fb92697c12741ac812120be860cfb8
 import {
   Zap,
   Code2,
@@ -11,6 +15,7 @@ import {
   MessageSquare,
   BarChart3,
   ArrowRight,
+<<<<<<< HEAD
   Check,
   Star,
   Sparkles,
@@ -19,6 +24,20 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
+=======
+  Eye,
+  Home,
+  Palette,
+  Calculator,
+  Layers,
+  TreeDeciduous,
+  Sofa,
+  Sparkles,
+  CheckCircle,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+>>>>>>> dccf8fb320fb92697c12741ac812120be860cfb8
 
 const products = [
   {
