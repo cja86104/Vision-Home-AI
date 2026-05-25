@@ -1,42 +1,83 @@
-import { createServerClient } from '@supabase/ssr';
-import { NextResponse, type NextRequest } from 'next/server';
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import type { Database } from "@/types/database";
 
 export async function updateSession(request: NextRequest) {
-  // Create a response to modify
-  let response = NextResponse.next({
+  let supabaseResponse = NextResponse.next({
     request,
   });
 
-  try {
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return request.cookies.getAll();
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value }) =>
-              request.cookies.set(name, value)
-            );
-            response = NextResponse.next({
-              request,
-            });
-            cookiesToSet.forEach(({ name, value, options }) =>
-              response.cookies.set(name, value, options)
-            );
-          },
+  const supabase = createServerClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
         },
-      }
-    );
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value)
+          );
+          supabaseResponse = NextResponse.next({
+            request,
+          });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options)
+          );
+        },
+      },
+    }
+  );
 
-    // Refresh session if expired
-    await supabase.auth.getUser();
-  } catch (error) {
-    // If there's an error, just return the response without session refresh
-    console.error('Session refresh error:', error);
+  // IMPORTANT: DO NOT REMOVE auth.getUser()
+  // Refreshes the auth token and validates the session
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // Define protected routes
+  const protectedRoutes = [
+    "/dashboard",
+    "/vault",
+    "/landing",
+    "/feedback",
+    "/command",
+    "/crm",
+    "/content",
+    "/projects",
+    "/advisor",
+    "/analytics",
+    "/settings",
+    "/admin",
+  ];
+
+  // Define auth routes (redirect if already logged in)
+  const authRoutes = ["/login", "/signup", "/forgot-password", "/reset-password"];
+
+  const pathname = request.nextUrl.pathname;
+
+  // Check if current path is protected
+  const isProtectedRoute = protectedRoutes.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`)
+  );
+
+  // Check if current path is auth route
+  const isAuthRoute = authRoutes.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`)
+  );
+
+  // Redirect to login if accessing protected route without session
+  if (isProtectedRoute && !user) {
+    const redirectUrl = new URL("/login", request.url);
+    redirectUrl.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(redirectUrl);
   }
 
-  return response;
+  // Redirect to dashboard if accessing auth route with session
+  if (isAuthRoute && user) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
+  return supabaseResponse;
 }

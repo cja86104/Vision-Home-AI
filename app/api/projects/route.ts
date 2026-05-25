@@ -1,146 +1,102 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerClient, getCurrentUser } from '@/lib/supabase/server';
-
-// =============================================================================
-// GET - List user's projects
-// =============================================================================
+import { createClient } from '@/lib/supabase/server';
 
 export async function GET(request: NextRequest) {
-  const user = await getCurrentUser();
+  try {
+    const supabase = await createClient();
+    const searchParams = request.nextUrl.searchParams;
 
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
-  const { searchParams } = new URL(request.url);
-  const status = searchParams.get('status');
-  const limit = parseInt(searchParams.get('limit') || '20');
-  const offset = parseInt(searchParams.get('offset') || '0');
+    const workspaceId = searchParams.get('workspace_id');
+    if (!workspaceId) {
+      return NextResponse.json({ error: 'workspace_id is required' }, { status: 400 });
+    }
 
-  const supabase = await createServerClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: membership } = await (supabase as any)
+      .from('workspace_members')
+      .select('role')
+      .eq('workspace_id', workspaceId)
+      .eq('user_id', user.id)
+      .single();
 
-  let query = supabase
-    .from('projects')
-    .select(`
-      id,
-      name,
-      original_image_url,
-      status,
-      property_address,
-      property_city,
-      property_state,
-      property_zip,
-      created_at,
-      updated_at
-    `, { count: 'exact' })
-    .eq('user_id', user.id)
-    .order('updated_at', { ascending: false })
-    .range(offset, offset + limit - 1);
+    if (!membership) {
+      return NextResponse.json({ error: 'Not a member' }, { status: 403 });
+    }
 
-  if (status && status !== 'all') {
-    query = query.eq('status', status);
-  }
+    let query = supabase
+      .from('projects')
+      .select('*')
+      .eq('workspace_id', workspaceId)
+      .order('created_at', { ascending: false });
 
-  const { data: projects, error, count } = await query;
+    const status = searchParams.get('status');
+    if (status) query = query.eq('status', status);
 
-  if (error) {
+    const { data: projects, error } = await query;
+    if (error) throw error;
+
+    return NextResponse.json({ projects: projects || [] });
+  } catch (error) {
     console.error('Error fetching projects:', error);
     return NextResponse.json({ error: 'Failed to fetch projects' }, { status: 500 });
   }
-
-  // Get transformation counts for each project
-  const projectIds = projects?.map((p) => p.id) || [];
-  
-  let transformationCounts: Record<string, number> = {};
-  let costEstimates: Record<string, number> = {};
-
-  if (projectIds.length > 0) {
-    const { data: transformations } = await supabase
-      .from('transformations')
-      .select('project_id, estimated_cost')
-      .in('project_id', projectIds);
-
-    if (transformations) {
-      transformations.forEach((t) => {
-        transformationCounts[t.project_id] = (transformationCounts[t.project_id] || 0) + 1;
-        if (t.estimated_cost) {
-          costEstimates[t.project_id] = (costEstimates[t.project_id] || 0) + t.estimated_cost;
-        }
-      });
-    }
-  }
-
-  // Enrich projects with counts
-  const enrichedProjects = projects?.map((project) => ({
-    ...project,
-    transformation_count: transformationCounts[project.id] || 0,
-    total_estimated_cost: costEstimates[project.id] || 0,
-  }));
-
-  return NextResponse.json({
-    projects: enrichedProjects,
-    total: count || 0,
-    limit,
-    offset,
-  });
 }
 
-// =============================================================================
-// POST - Create new project
-// =============================================================================
-
 export async function POST(request: NextRequest) {
-  const user = await getCurrentUser();
-
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
   try {
+    const supabase = await createClient();
     const body = await request.json();
-    const {
-      name,
-      originalImageUrl,
-      originalImagePath,
-      propertyAddress,
-      propertyCity,
-      propertyState,
-      propertyZip,
-    } = body;
 
-    if (!name || !originalImageUrl) {
-      return NextResponse.json(
-        { error: 'Name and original image URL are required' },
-        { status: 400 }
-      );
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const supabase = await createServerClient();
+    const { workspace_id, name, description, color, hourly_rate, budget, start_date, due_date } = body;
 
-    const { data: project, error } = await supabase
-      .from('projects')
-      .insert({
-        user_id: user.id,
-        name: name.trim(),
-        original_image_url: originalImageUrl,
-        original_image_path: originalImagePath || null,
-        property_address: propertyAddress?.trim() || null,
-        property_city: propertyCity?.trim() || null,
-        property_state: propertyState || null,
-        property_zip: propertyZip?.trim() || null,
-        status: 'active',
-      })
-      .select('id, name, original_image_url, status, created_at')
+    if (!workspace_id || !name) {
+      return NextResponse.json({ error: 'workspace_id and name are required' }, { status: 400 });
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: membership } = await (supabase as any)
+      .from('workspace_members')
+      .select('role')
+      .eq('workspace_id', workspace_id)
+      .eq('user_id', user.id)
       .single();
 
-    if (error) {
-      console.error('Error creating project:', error);
-      return NextResponse.json({ error: 'Failed to create project' }, { status: 500 });
+    if (!membership || membership.role === 'viewer') {
+      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
     }
 
-    return NextResponse.json(project, { status: 201 });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: project, error } = await (supabase as any)
+      .from('projects')
+      .insert({
+        workspace_id,
+        user_id: user.id,
+        name,
+        description: description || null,
+        color: color || '#6366f1',
+        hourly_rate: hourly_rate || null,
+        budget: budget || null,
+        start_date: start_date || null,
+        due_date: due_date || null,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    return NextResponse.json({ project }, { status: 201 });
   } catch (error) {
-    console.error('Create project error:', error);
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    console.error('Error creating project:', error);
+    return NextResponse.json({ error: 'Failed to create project' }, { status: 500 });
   }
 }

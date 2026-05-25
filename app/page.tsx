@@ -1,465 +1,443 @@
-import Link from 'next/link';
-import Image from 'next/image';
+import Link from "next/link";
 import {
   Zap,
+  Code2,
+  FileText,
+  Users,
+  PenTool,
+  FolderKanban,
+  Brain,
+  LineChart,
+  MessageSquare,
+  BarChart3,
   ArrowRight,
-  Eye,
-  Home,
-  Palette,
-  Calculator,
-  Layers,
-  TreeDeciduous,
-  Sofa,
-  Sparkles,
-  CheckCircle,
+  Check,
   Star,
-  Play,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+  Sparkles,
+  Github,
+  Heart,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { MarketingNav } from "@/components/marketing/marketing-nav";
 
-// =============================================================================
-// LANDING PAGE
-// =============================================================================
+const products = [
+  {
+    name: "Code Vault",
+    description: "Store and organize your code snippets, prompts, and templates",
+    icon: Code2,
+    color: "from-orange-500 to-amber-500",
+  },
+  {
+    name: "Landing Pages",
+    description: "Build high-converting landing pages without code",
+    icon: FileText,
+    color: "from-amber-500 to-yellow-500",
+  },
+  {
+    name: "Personal CRM",
+    description: "Track deals, contacts, and your sales pipeline",
+    icon: Users,
+    color: "from-orange-600 to-red-500",
+  },
+  {
+    name: "Content Engine",
+    description: "Plan, create, and schedule your content calendar",
+    icon: PenTool,
+    color: "from-red-500 to-orange-500",
+  },
+  {
+    name: "Projects",
+    description: "Manage tasks, track time, and invoice clients",
+    icon: FolderKanban,
+    color: "from-amber-600 to-orange-500",
+  },
+  {
+    name: "AI Advisor",
+    description: "Get AI-powered insights for your business decisions",
+    icon: Brain,
+    color: "from-orange-400 to-amber-400",
+  },
+  {
+    name: "Analytics",
+    description: "Privacy-first analytics for your websites and apps",
+    icon: LineChart,
+    color: "from-yellow-500 to-amber-500",
+  },
+  {
+    name: "Feedback",
+    description: "Collect and manage user feedback with embeddable widgets",
+    icon: MessageSquare,
+    color: "from-red-600 to-orange-600",
+  },
+  {
+    name: "Command Center",
+    description: "Real-time dashboard for all your SaaS metrics",
+    icon: BarChart3,
+    color: "from-orange-500 to-red-600",
+  },
+];
 
-export default function LandingPage() {
+const features = [
+  "10 integrated tools in one dashboard",
+  "100% free and open source",
+  "Built for solo founders & indie hackers",
+  "Privacy-first, you own your data",
+  "Modern stack: Next.js, Supabase, Tailwind",
+  "Self-host or deploy anywhere",
+];
+
+const testimonials = [
+  {
+    quote: "Finally, a tool that gets what solo founders actually need. The fact that it's open source is just icing on the cake.",
+    author: "Sarah Chen",
+    role: "Founder, LaunchKit",
+    avatar: "SC",
+  },
+  {
+    quote: "The CRM and landing page builder alone are incredible. Can't believe this is free and open source.",
+    author: "Marcus Johnson",
+    role: "Indie Hacker",
+    avatar: "MJ",
+  },
+  {
+    quote: "Self-hosting this was a breeze. One clean dashboard to run my entire business.",
+    author: "Alex Rivera",
+    role: "Solo SaaS Founder",
+    avatar: "AR",
+  },
+];
+
+export default function HomePage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-stone-50 to-white">
+    <div className="min-h-screen bg-zinc-950 text-white overflow-hidden">
       {/* Navigation */}
-      <header className="sticky top-0 z-50 border-b bg-white/80 backdrop-blur-md">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-600 text-white">
-              <Home className="h-5 w-5" />
-            </div>
-            <span className="text-xl font-bold text-stone-900">Vision Home AI</span>
-          </Link>
-
-          <nav className="hidden items-center gap-6 md:flex">
-            <Link href="#features" className="text-sm text-stone-600 hover:text-stone-900">
-              Features
-            </Link>
-            <Link href="#how-it-works" className="text-sm text-stone-600 hover:text-stone-900">
-              How It Works
-            </Link>
-            <Link href="#pricing" className="text-sm text-stone-600 hover:text-stone-900">
-              Pricing
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <Link href="/login">
-              <Button variant="ghost" size="sm">
-                Sign In
-              </Button>
-            </Link>
-            <Link href="/signup">
-              <Button size="sm" className="bg-teal-600 hover:bg-teal-700">
-                Get Started
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <MarketingNav />
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden py-20 lg:py-32">
-        <div className="container mx-auto px-4">
-          <div className="mx-auto max-w-4xl text-center">
-            {/* Badge */}
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-4 py-1.5 text-sm text-teal-700">
-              <Zap className="h-4 w-4" />
-              AI-Powered Home Visualization
-            </div>
+      <section className="relative min-h-screen flex items-center justify-center pt-20">
+        {/* Sunset Gradient Background */}
+        <div className="absolute inset-0 overflow-hidden">
+          {/* Main gradient orbs */}
+          <div className="absolute top-0 left-1/4 w-[800px] h-[800px] bg-orange-600/30 rounded-full blur-[120px] animate-pulse" />
+          <div className="absolute top-1/4 right-1/4 w-[600px] h-[600px] bg-amber-500/20 rounded-full blur-[100px] animate-pulse delay-1000" />
+          <div className="absolute bottom-0 left-1/3 w-[700px] h-[700px] bg-red-600/20 rounded-full blur-[120px] animate-pulse delay-500" />
+          
+          {/* Subtle grid overlay */}
+          <div 
+            className="absolute inset-0 opacity-20"
+            style={{
+              backgroundImage: `linear-gradient(rgba(251, 146, 60, 0.1) 1px, transparent 1px),
+                               linear-gradient(90deg, rgba(251, 146, 60, 0.1) 1px, transparent 1px)`,
+              backgroundSize: '50px 50px',
+            }}
+          />
+          
+          {/* Dark gradient overlay at bottom */}
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-zinc-950 to-transparent" />
+        </div>
 
-            {/* Headline */}
-            <h1 className="mb-6 text-4xl font-bold tracking-tight text-stone-900 sm:text-5xl lg:text-6xl">
-              See Your Dream Home
-              <span className="block text-teal-600">Before You Build</span>
-            </h1>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-sm font-medium mb-8 backdrop-blur-sm">
+            <Sparkles className="h-4 w-4" />
+            <span>Free & Open Source</span>
+          </div>
 
-            {/* Subheadline - UPDATED */}
-            <p className="mx-auto mb-8 max-w-2xl text-lg text-stone-600 sm:text-xl">
-              Transform your home inside and out with AI. Visualize new exteriors, 
-              redesign interiors, plan landscaping, and get instant cost estimates—all in seconds.
-            </p>
+          {/* Main Headline */}
+          <h1 className="text-5xl sm:text-6xl lg:text-7xl xl:text-8xl font-bold tracking-tight mb-6">
+            <span className="text-white">Your Entire Business.</span>
+            <br />
+            <span className="bg-gradient-to-r from-orange-400 via-amber-400 to-yellow-400 bg-clip-text text-transparent">
+              One Dashboard.
+            </span>
+          </h1>
 
-            {/* CTA Buttons */}
-            <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+          {/* Subheadline */}
+          <p className="text-xl sm:text-2xl text-zinc-400 max-w-3xl mx-auto mb-10">
+            Stop juggling 10 different tools. Solo Founder OS combines everything you need 
+            to build, launch, and grow your business in one powerful, open source platform.
+          </p>
+
+          {/* CTA Buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+            <Button
+              size="lg"
+              className="h-14 px-8 text-lg bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500 hover:from-orange-600 hover:via-amber-600 hover:to-orange-600 text-white shadow-2xl shadow-orange-500/25 hover:shadow-orange-500/40 transition-all hover:scale-105"
+              asChild
+            >
               <Link href="/signup">
-                <Button size="lg" className="bg-teal-600 hover:bg-teal-700">
-                  Start Your Transformation
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
+                Get Started
+                <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
-              <Link href="/demo">
-                <Button size="lg" variant="outline">
-                  <Eye className="mr-2 h-4 w-4" />
-                  Try Free Preview
-                </Button>
-              </Link>
-            </div>
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              className="h-14 px-8 text-lg border-zinc-700 text-zinc-300 hover:bg-white/5 hover:text-white hover:border-orange-500/50"
+              asChild
+            >
+              <a
+                href="https://github.com/cja86104-Solo-Founder-OS/Solo-Founder-OS"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Github className="mr-2 h-5 w-5" />
+                View on GitHub
+              </a>
+            </Button>
+          </div>
 
-            <p className="mt-4 text-sm text-stone-500">
-              Preview your transformation free • Plans from $29.99/month
-            </p>
+          {/* Feature Pills */}
+          <div className="flex flex-wrap items-center justify-center gap-3 max-w-2xl mx-auto">
+            {["100% Free", "Open Source", "Self-Hostable"].map((feature) => (
+              <div
+                key={feature}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900/50 border border-zinc-800 text-sm text-zinc-400"
+              >
+                <Check className="h-3.5 w-3.5 text-orange-400" />
+                {feature}
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Background Decoration */}
-        <div className="absolute -top-40 -right-40 h-80 w-80 rounded-full bg-teal-100/50 blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 h-80 w-80 rounded-full bg-amber-100/50 blur-3xl" />
+        {/* Scroll indicator */}
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
+          <div className="w-6 h-10 rounded-full border-2 border-zinc-700 flex items-start justify-center p-2">
+            <div className="w-1 h-2 bg-orange-400 rounded-full animate-pulse" />
+          </div>
+        </div>
       </section>
 
-      {/* Transformation Categories - NEW SECTION */}
-      <section className="py-12 bg-white border-y">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
-            <div className="flex flex-col items-center text-center p-4">
-              <div className="h-12 w-12 rounded-full bg-teal-100 flex items-center justify-center mb-3">
-                <Home className="h-6 w-6 text-teal-600" />
+      {/* Products Grid */}
+      <section id="products" className="relative py-32">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl sm:text-5xl font-bold mb-4">
+              <span className="bg-gradient-to-r from-orange-400 to-amber-400 bg-clip-text text-transparent">
+                10 Products.
+              </span>{" "}
+              Zero Cost.
+            </h2>
+            <p className="text-xl text-zinc-400 max-w-2xl mx-auto">
+              Everything you need to run your solo business, seamlessly integrated and completely free.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {products.map((product) => (
+              <div
+                key={product.name}
+                className="group relative p-6 rounded-2xl bg-zinc-900/50 border border-zinc-800 hover:border-orange-500/30 transition-all duration-300 hover:-translate-y-1"
+              >
+                {/* Gradient glow on hover */}
+                <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${product.color} opacity-0 group-hover:opacity-5 transition-opacity`} />
+                
+                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${product.color} flex items-center justify-center mb-4 shadow-lg`}>
+                  <product.icon className="h-6 w-6 text-white" />
+                </div>
+                <h3 className="text-xl font-semibold text-white mb-2">
+                  {product.name}
+                </h3>
+                <p className="text-zinc-400">{product.description}</p>
               </div>
-              <h3 className="font-semibold text-stone-900">Exterior</h3>
-              <p className="text-sm text-stone-500">Siding, roofing, windows, paint</p>
-            </div>
-            <div className="flex flex-col items-center text-center p-4">
-              <div className="h-12 w-12 rounded-full bg-amber-100 flex items-center justify-center mb-3">
-                <Sofa className="h-6 w-6 text-amber-600" />
-              </div>
-              <h3 className="font-semibold text-stone-900">Interior</h3>
-              <p className="text-sm text-stone-500">Kitchen, bath, living spaces</p>
-            </div>
-            <div className="flex flex-col items-center text-center p-4">
-              <div className="h-12 w-12 rounded-full bg-green-100 flex items-center justify-center mb-3">
-                <TreeDeciduous className="h-6 w-6 text-green-600" />
-              </div>
-              <h3 className="font-semibold text-stone-900">Landscaping</h3>
-              <p className="text-sm text-stone-500">Lawn, plants, hardscape</p>
-            </div>
-            <div className="flex flex-col items-center text-center p-4">
-              <div className="h-12 w-12 rounded-full bg-purple-100 flex items-center justify-center mb-3">
-                <Layers className="h-6 w-6 text-purple-600" />
-              </div>
-              <h3 className="font-semibold text-stone-900">Outdoor Living</h3>
-              <p className="text-sm text-stone-500">Decks, patios, pools</p>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* Features Section */}
-      <section id="features" className="py-20 lg:py-28">
-        <div className="container mx-auto px-4">
-          <div className="mx-auto mb-16 max-w-2xl text-center">
-            <h2 className="mb-4 text-3xl font-bold text-stone-900 sm:text-4xl">
-              Everything You Need to Visualize Your Renovation
-            </h2>
-            <p className="text-lg text-stone-600">
-              From quick exterior updates to complete interior redesigns—see it all before you commit.
-            </p>
-          </div>
-
-          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {/* Feature 1 */}
-            <Card className="border-0 shadow-lg">
-              <CardContent className="p-6">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-teal-100">
-                  <Sparkles className="h-6 w-6 text-teal-600" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold text-stone-900">
-                  AI-Powered Transformations
-                </h3>
-                <p className="text-stone-600">
-                  Upload a photo and watch AI transform your space in seconds. Works for exteriors, 
-                  interiors, and everything in between.
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Feature 2 */}
-            <Card className="border-0 shadow-lg">
-              <CardContent className="p-6">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-amber-100">
-                  <Palette className="h-6 w-6 text-amber-600" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold text-stone-900">
-                  Style Library
-                </h3>
-                <p className="text-stone-600">
-                  Choose from dozens of architectural styles, color schemes, and design aesthetics 
-                  for both indoor and outdoor spaces.
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Feature 3 */}
-            <Card className="border-0 shadow-lg">
-              <CardContent className="p-6">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-green-100">
-                  <Calculator className="h-6 w-6 text-green-600" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold text-stone-900">
-                  Instant Cost Estimates
-                </h3>
-                <p className="text-stone-600">
-                  Get realistic cost estimates based on your location and project scope. 
-                  Plan your budget before talking to contractors.
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Feature 4 */}
-            <Card className="border-0 shadow-lg">
-              <CardContent className="p-6">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-purple-100">
-                  <Layers className="h-6 w-6 text-purple-600" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold text-stone-900">
-                  Project Stacking
-                </h3>
-                <p className="text-stone-600">
-                  Layer multiple transformations together. See how a new kitchen looks with 
-                  new flooring and fresh paint—all at once.
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Feature 5 */}
-            <Card className="border-0 shadow-lg">
-              <CardContent className="p-6">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-rose-100">
-                  <Sofa className="h-6 w-6 text-rose-600" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold text-stone-900">
-                  Interior Redesign
-                </h3>
-                <p className="text-stone-600">
-                  Transform kitchens, bathrooms, bedrooms, and living spaces. Try different 
-                  styles from modern to farmhouse.
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Feature 6 */}
-            <Card className="border-0 shadow-lg">
-              <CardContent className="p-6">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-blue-100">
-                  <TreeDeciduous className="h-6 w-6 text-blue-600" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold text-stone-900">
-                  Seasonal Preview
-                </h3>
-                <p className="text-stone-600">
-                  See how your landscaping looks across all four seasons. Visualize plant 
-                  maturity and outdoor lighting at different times of day.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+      <section id="features" className="relative py-32 overflow-hidden">
+        {/* Background accent */}
+        <div className="absolute inset-0">
+          <div className="absolute top-1/2 left-0 w-[500px] h-[500px] bg-orange-600/10 rounded-full blur-[100px] -translate-y-1/2" />
+          <div className="absolute top-1/2 right-0 w-[500px] h-[500px] bg-amber-500/10 rounded-full blur-[100px] -translate-y-1/2" />
         </div>
-      </section>
 
-      {/* How It Works */}
-      <section id="how-it-works" className="bg-stone-50 py-20 lg:py-28">
-        <div className="container mx-auto px-4">
-          <div className="mx-auto mb-16 max-w-2xl text-center">
-            <h2 className="mb-4 text-3xl font-bold text-stone-900 sm:text-4xl">
-              How It Works
-            </h2>
-            <p className="text-lg text-stone-600">
-              Three simple steps to visualize your dream home
-            </p>
-          </div>
-
-          <div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-3">
-            {/* Step 1 */}
-            <div className="relative text-center">
-              <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-teal-600 text-2xl font-bold text-white">
-                1
-              </div>
-              <h3 className="mb-2 text-xl font-semibold text-stone-900">Upload Your Photo</h3>
-              <p className="text-stone-600">
-                Take a photo of your home's exterior or any room you want to transform.
-              </p>
-            </div>
-
-            {/* Step 2 */}
-            <div className="relative text-center">
-              <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-teal-600 text-2xl font-bold text-white">
-                2
-              </div>
-              <h3 className="mb-2 text-xl font-semibold text-stone-900">Choose Your Style</h3>
-              <p className="text-stone-600">
-                Select from our library of styles or describe exactly what you want.
-              </p>
-            </div>
-
-            {/* Step 3 */}
-            <div className="relative text-center">
-              <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-teal-600 text-2xl font-bold text-white">
-                3
-              </div>
-              <h3 className="mb-2 text-xl font-semibold text-stone-900">See the Transformation</h3>
-              <p className="text-stone-600">
-                View your AI-generated transformation with side-by-side comparison and cost estimates.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Pricing Section */}
-      <section id="pricing" className="py-20 lg:py-28">
-        <div className="container mx-auto px-4">
-          <div className="mx-auto mb-16 max-w-2xl text-center">
-            <h2 className="mb-4 text-3xl font-bold text-stone-900 sm:text-4xl">
-              Simple, Transparent Pricing
-            </h2>
-            <p className="text-lg text-stone-600">
-              Choose the plan that fits your project needs
-            </p>
-          </div>
-
-          <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-2">
-            {/* Pro Plan */}
-            <Card className="relative border-2 shadow-lg">
-              <CardContent className="p-8">
-                <h3 className="mb-2 text-2xl font-bold text-stone-900">Pro</h3>
-                <p className="mb-6 text-stone-600">Perfect for homeowners</p>
-                <div className="mb-6">
-                  <span className="text-4xl font-bold text-stone-900">$29.99</span>
-                  <span className="text-stone-600">/month</span>
-                </div>
-                <ul className="mb-8 space-y-3">
-                  {[
-                    '50 transformations/month',
-                    'All transformation types',
-                    'Interior & exterior',
-                    'HD quality output',
-                    'Cost estimates',
-                    'Side-by-side comparison',
-                    'Email support',
-                  ].map((feature) => (
-                    <li key={feature} className="flex items-center gap-2 text-stone-600">
-                      <CheckCircle className="h-5 w-5 text-teal-600" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/signup?plan=pro" className="block">
-                  <Button className="w-full bg-teal-600 hover:bg-teal-700">
-                    Get Started
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-
-            {/* Business Plan */}
-            <Card className="relative border-2 border-teal-600 shadow-lg">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                <span className="rounded-full bg-teal-600 px-3 py-1 text-sm font-medium text-white">
-                  Most Popular
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-2 gap-16 items-center">
+            <div>
+              <h2 className="text-4xl sm:text-5xl font-bold mb-6">
+                Built Different.
+                <br />
+                <span className="bg-gradient-to-r from-orange-400 to-amber-400 bg-clip-text text-transparent">
+                  Built Open.
                 </span>
-              </div>
-              <CardContent className="p-8">
-                <h3 className="mb-2 text-2xl font-bold text-stone-900">Business</h3>
-                <p className="mb-6 text-stone-600">For professionals & realtors</p>
-                <div className="mb-6">
-                  <span className="text-4xl font-bold text-stone-900">$49.99</span>
-                  <span className="text-stone-600">/month</span>
+              </h2>
+              <p className="text-xl text-zinc-400 mb-8">
+                We&apos;re solo founders ourselves. We know the pain of managing a dozen
+                subscriptions just to run a simple business. So we built this and made it free for everyone.
+              </p>
+              <ul className="space-y-4">
+                {features.map((feature) => (
+                  <li key={feature} className="flex items-center gap-3">
+                    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center">
+                      <Check className="h-3.5 w-3.5 text-white" />
+                    </div>
+                    <span className="text-zinc-300">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Dashboard Preview Card */}
+            <div className="relative">
+              <div className="absolute inset-0 bg-gradient-to-r from-orange-500 to-amber-500 rounded-2xl blur-2xl opacity-20" />
+              <div className="relative rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden shadow-2xl">
+                {/* Mock browser header */}
+                <div className="flex items-center gap-2 px-4 py-3 bg-zinc-800/50 border-b border-zinc-700">
+                  <div className="flex gap-1.5">
+                    <div className="w-3 h-3 rounded-full bg-red-500/80" />
+                    <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
+                    <div className="w-3 h-3 rounded-full bg-green-500/80" />
+                  </div>
+                  <div className="flex-1 mx-4">
+                    <div className="h-6 bg-zinc-700 rounded-md max-w-xs" />
+                  </div>
                 </div>
-                <ul className="mb-8 space-y-3">
-                  {[
-                    '200 transformations/month',
-                    'Everything in Pro',
-                    '4K quality output',
-                    'Priority processing',
-                    'Project stacking & timeline',
-                    'Contractor RFQ generator',
-                    'Custom branding',
-                    'Dedicated support',
-                  ].map((feature) => (
-                    <li key={feature} className="flex items-center gap-2 text-stone-600">
-                      <CheckCircle className="h-5 w-5 text-teal-600" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/signup?plan=business" className="block">
-                  <Button className="w-full bg-teal-600 hover:bg-teal-700">
-                    Get Started
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
+                {/* Mock dashboard content */}
+                <div className="p-6 space-y-4">
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="h-24 rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/20 border border-orange-500/20" />
+                    <div className="h-24 rounded-xl bg-zinc-800" />
+                    <div className="h-24 rounded-xl bg-zinc-800" />
+                  </div>
+                  <div className="h-40 rounded-xl bg-zinc-800" />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="h-20 rounded-xl bg-zinc-800" />
+                    <div className="h-20 rounded-xl bg-zinc-800" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="bg-teal-600 py-20">
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="mb-4 text-3xl font-bold text-white sm:text-4xl">
-            Ready to Transform Your Space?
+      {/* Testimonials */}
+      <section id="testimonials" className="relative py-32">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl sm:text-5xl font-bold mb-4">
+              Loved by{" "}
+              <span className="bg-gradient-to-r from-orange-400 to-amber-400 bg-clip-text text-transparent">
+                Founders
+              </span>
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {testimonials.map((testimonial) => (
+              <div
+                key={testimonial.author}
+                className="p-6 rounded-2xl bg-zinc-900/50 border border-zinc-800"
+              >
+                <div className="flex gap-1 mb-4">
+                  {[...Array(5)].map((_, i) => (
+                    <Star
+                      key={i}
+                      className="h-5 w-5 fill-orange-400 text-orange-400"
+                    />
+                  ))}
+                </div>
+                <p className="text-zinc-300 mb-6">&ldquo;{testimonial.quote}&rdquo;</p>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-sm font-medium text-white">
+                    {testimonial.avatar}
+                  </div>
+                  <div>
+                    <div className="font-medium text-white">
+                      {testimonial.author}
+                    </div>
+                    <div className="text-sm text-zinc-500">{testimonial.role}</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Open Source Section */}
+      <section className="relative py-32">
+        <div className="absolute inset-0">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-orange-600/10 rounded-full blur-[150px]" />
+        </div>
+
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-sm font-medium mb-8">
+            <Heart className="h-4 w-4" />
+            <span>Open Source Forever</span>
+          </div>
+
+          <h2 className="text-4xl sm:text-5xl font-bold mb-6">
+            Built by Founders,{" "}
+            <span className="bg-gradient-to-r from-orange-400 to-amber-400 bg-clip-text text-transparent">
+              For Founders
+            </span>
           </h2>
-          <p className="mx-auto mb-8 max-w-2xl text-lg text-teal-100">
-            Join thousands of homeowners and professionals using Vision Home AI 
-            to visualize renovations inside and out.
+          <p className="text-xl text-zinc-400 mb-10 max-w-2xl mx-auto">
+            Solo Founder OS is 100% free and open source. Clone it, fork it, self-host it, 
+            make it yours. No subscriptions, no vendor lock-in, no strings attached.
           </p>
-          <Link href="/signup">
-            <Button size="lg" variant="secondary" className="bg-white text-teal-600 hover:bg-stone-100">
-              Start Free Preview
-              <ArrowRight className="ml-2 h-4 w-4" />
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Button
+              size="lg"
+              className="h-14 px-8 text-lg bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500 hover:from-orange-600 hover:via-amber-600 hover:to-orange-600 text-white shadow-2xl shadow-orange-500/25 hover:shadow-orange-500/40 transition-all hover:scale-105"
+              asChild
+            >
+              <Link href="/signup">
+                Get Started
+                <ArrowRight className="ml-2 h-5 w-5" />
+              </Link>
             </Button>
-          </Link>
+            <Button
+              size="lg"
+              variant="outline"
+              className="h-14 px-8 text-lg border-zinc-700 text-zinc-300 hover:bg-white/5 hover:text-white hover:border-orange-500/50"
+              asChild
+            >
+              <a
+                href="https://github.com/cja86104-Solo-Founder-OS/Solo-Founder-OS"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Github className="mr-2 h-5 w-5" />
+                Star on GitHub
+              </a>
+            </Button>
+          </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t bg-stone-900 py-12 text-stone-400">
-        <div className="container mx-auto px-4">
-          <div className="grid gap-8 md:grid-cols-4">
-            <div>
-              <div className="mb-4 flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white">
-                  <Home className="h-4 w-4" />
-                </div>
-                <span className="text-lg font-bold text-white">Vision Home AI</span>
+      <footer className="border-t border-zinc-800 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center">
+                <Zap className="h-4 w-4 text-white" />
               </div>
-              <p className="text-sm">
-                AI-powered home visualization for exteriors, interiors, and everything in between.
-              </p>
+              <span className="font-semibold text-white">Solo Founder OS</span>
             </div>
-
-            <div>
-              <h4 className="mb-4 font-semibold text-white">Product</h4>
-              <ul className="space-y-2 text-sm">
-                <li><Link href="#features" className="hover:text-white">Features</Link></li>
-                <li><Link href="#pricing" className="hover:text-white">Pricing</Link></li>
-                <li><Link href="/demo" className="hover:text-white">Demo</Link></li>
-              </ul>
+            <div className="flex items-center gap-6 text-sm text-zinc-500">
+              <a
+                href="https://github.com/cja86104-Solo-Founder-OS/Solo-Founder-OS"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white transition-colors flex items-center gap-1"
+              >
+                <Github className="h-4 w-4" />
+                GitHub
+              </a>
+              <Link href="/docs" className="hover:text-white transition-colors">
+                Docs
+              </Link>
             </div>
-
-            <div>
-              <h4 className="mb-4 font-semibold text-white">Company</h4>
-              <ul className="space-y-2 text-sm">
-                <li><Link href="/about" className="hover:text-white">About</Link></li>
-                <li><Link href="/blog" className="hover:text-white">Blog</Link></li>
-                <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="mb-4 font-semibold text-white">Legal</h4>
-              <ul className="space-y-2 text-sm">
-                <li><Link href="/privacy" className="hover:text-white">Privacy Policy</Link></li>
-                <li><Link href="/terms" className="hover:text-white">Terms of Service</Link></li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-8 border-t border-stone-800 pt-8 text-center text-sm">
-            © {new Date().getFullYear()} Vision Home AI. All rights reserved.
+            <p className="text-sm text-zinc-500 flex items-center gap-1">
+              Made with <Heart className="h-3 w-3 text-orange-400" /> by solo founders
+            </p>
           </div>
         </div>
       </footer>

@@ -1,493 +1,339 @@
 'use client';
 
-import * as React from 'react';
-import Link from 'next/link';
+import { useState } from 'react';
+import { useWorkspace } from '@/lib/workspace-context';
+import { usePermissions } from '@/hooks/use-permissions';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   CreditCard,
   Check,
   Zap,
   Crown,
-  ArrowRight,
-  Download,
-  Calendar,
-  AlertCircle,
   Loader2,
   ExternalLink,
-  Receipt,
-  BarChart3,
+  Shield,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { PageHeader } from '@/components/ui/section-header';
-import { toast } from '@/lib/hooks/use-toast';
-import { formatCurrency, formatDate } from '@/lib/utils/format';
-import { SUBSCRIPTION_TIERS } from '@/lib/constants';
-import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
+import { PLAN_LIMITS, formatLimit } from '@/types/workspace';
 
-// =============================================================================
-// TYPES
-// =============================================================================
-
-interface Subscription {
-  tier: 'pro' | 'business';
-  status: 'active' | 'canceled' | 'past_due';
-  currentPeriodStart: string;
-  currentPeriodEnd: string;
-  cancelAtPeriodEnd: boolean;
-}
-
-interface Usage {
-  transformationsUsed: number;
-  transformationsLimit: number;
-  storageUsedMB: number;
-  storageLimitMB: number;
-}
-
-interface Invoice {
-  id: string;
-  date: string;
-  amount: number;
-  status: 'paid' | 'pending' | 'failed';
-  invoiceUrl?: string;
-}
-
-// =============================================================================
-// BILLING PAGE
-// =============================================================================
+const PLANS = [
+  {
+    id: 'free',
+    name: 'Free',
+    price: 0,
+    description: 'For side projects and learning',
+    features: [
+      '3 Landing Pages',
+      '100 Contacts',
+      '1,000 Page Views/mo',
+      '5 Vault Items',
+      'Community Support',
+    ],
+  },
+  {
+    id: 'pro',
+    name: 'Pro',
+    price: 29,
+    description: 'For growing businesses',
+    features: [
+      'Unlimited Landing Pages',
+      '10,000 Contacts',
+      '100,000 Page Views/mo',
+      'Unlimited Vault Items',
+      '5 Team Members',
+      'Priority Support',
+      'Custom Domain',
+      'Advanced Analytics',
+    ],
+    popular: true,
+  },
+  {
+    id: 'lifetime',
+    name: 'Lifetime',
+    price: 299,
+    priceNote: 'one-time',
+    description: 'Pay once, use forever',
+    features: [
+      'Everything in Pro',
+      'Unlimited Team Members',
+      'Unlimited Everything',
+      'Priority Support Forever',
+      'All Future Updates',
+    ],
+  },
+];
 
 export default function BillingSettingsPage() {
-  const [subscription, setSubscription] = React.useState<Subscription | null>(null);
-  const [usage, setUsage] = React.useState<Usage | null>(null);
-  const [invoices, setInvoices] = React.useState<Invoice[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [isUpgrading, setIsUpgrading] = React.useState(false);
-  const [isCanceling, setIsCanceling] = React.useState(false);
-  const [isManaging, setIsManaging] = React.useState(false);
+  const { currentWorkspace, isLoading: workspaceLoading } = useWorkspace();
+  const { canManageBilling } = usePermissions();
+  const [isLoading, setIsLoading] = useState<string | null>(null);
 
-  // =============================================================================
-  // FETCH DATA
-  // =============================================================================
+  const currentPlan = currentWorkspace?.plan || 'free';
+  const limits = currentWorkspace?.plan_limits || PLAN_LIMITS.free;
 
-  React.useEffect(() => {
-    async function fetchBillingData() {
-      setIsLoading(true);
-      try {
-        const [subRes, usageRes, invoicesRes] = await Promise.all([
-          fetch('/api/billing/subscription'),
-          fetch('/api/billing/usage'),
-          fetch('/api/billing/invoices'),
-        ]);
-
-        if (subRes.ok) {
-          const data = await subRes.json();
-          setSubscription(data);
-        }
-
-        if (usageRes.ok) {
-          const data = await usageRes.json();
-          setUsage(data);
-        }
-
-        if (invoicesRes.ok) {
-          const data = await invoicesRes.json();
-          setInvoices(data.invoices || []);
-        }
-      } catch (error) {
-        console.error('Failed to fetch billing data:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    fetchBillingData();
-  }, []);
-
-  // =============================================================================
-  // ACTIONS
-  // =============================================================================
-
-  const handleUpgrade = async (tier: 'pro' | 'business') => {
-    setIsUpgrading(true);
+  const handleUpgrade = async (planId: string) => {
+    setIsLoading(planId);
     try {
-      const res = await fetch('/api/billing/checkout', {
+      const response = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tier }),
+        body: JSON.stringify({
+          workspace_id: currentWorkspace?.id,
+          plan: planId,
+        }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.checkoutUrl) {
-          window.location.href = data.checkoutUrl;
-        }
-      } else {
+      if (!response.ok) {
         throw new Error('Failed to create checkout session');
       }
+
+      const { url } = await response.json();
+      if (url) {
+        window.location.href = url;
+      }
     } catch (error) {
-      toast.error({ title: 'Failed to start checkout' });
+      toast.error('Failed to start checkout');
     } finally {
-      setIsUpgrading(false);
+      setIsLoading(null);
     }
   };
 
   const handleManageBilling = async () => {
-    setIsManaging(true);
+    setIsLoading('manage');
     try {
-      const res = await fetch('/api/billing/portal', { method: 'POST' });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.portalUrl) {
-          window.location.href = data.portalUrl;
-        }
-      } else {
-        throw new Error('Failed to open billing portal');
+      const response = await fetch('/api/billing/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          workspace_id: currentWorkspace?.id,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to access billing portal');
+      }
+
+      const { url } = await response.json();
+      if (url) {
+        window.location.href = url;
       }
     } catch (error) {
-      toast.error({ title: 'Failed to open billing portal' });
+      toast.error('Failed to access billing portal');
     } finally {
-      setIsManaging(false);
+      setIsLoading(null);
     }
   };
 
-  const handleCancelSubscription = async () => {
-    if (!confirm('Are you sure you want to cancel your subscription? You\'ll retain access until the end of your billing period.')) {
-      return;
-    }
-
-    setIsCanceling(true);
-    try {
-      const res = await fetch('/api/billing/cancel', { method: 'POST' });
-      if (res.ok) {
-        const data = await res.json();
-        setSubscription(data.subscription);
-        toast.success({
-          title: 'Subscription canceled',
-          description: 'You\'ll retain access until the end of your billing period',
-        });
-      } else {
-        throw new Error('Failed to cancel subscription');
-      }
-    } catch (error) {
-      toast.error({ title: 'Failed to cancel subscription' });
-    } finally {
-      setIsCanceling(false);
-    }
-  };
-
-  // =============================================================================
-  // RENDER
-  // =============================================================================
-
-  if (isLoading) {
+  if (workspaceLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-64" />
+        <Skeleton className="h-96" />
       </div>
     );
   }
 
-  const currentTier = subscription?.tier || null;
-  const transformationsPercent = usage
-    ? Math.round((usage.transformationsUsed / usage.transformationsLimit) * 100)
-    : 0;
-  const storagePercent = usage
-    ? Math.round((usage.storageUsedMB / usage.storageLimitMB) * 100)
-    : 0;
+  if (!currentWorkspace) {
+    return (
+      <Card>
+        <CardContent className="py-16 text-center">
+          <p className="text-muted-foreground">No workspace selected</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!canManageBilling) {
+    return (
+      <Card>
+        <CardContent className="py-16 text-center">
+          <Shield className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <h2 className="text-xl font-semibold mb-2">Access Denied</h2>
+          <p className="text-muted-foreground">
+            Only workspace owners can manage billing.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Billing & Plans"
-        description="Manage your subscription and view usage"
-      />
-
-      {/* Current Subscription */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <CreditCard className="h-5 w-5 text-primary" />
-            Current Plan
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {subscription ? (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className={cn(
-                    'flex h-12 w-12 items-center justify-center rounded-full',
-                    subscription.tier === 'business'
-                      ? 'bg-amber-100 text-amber-600 dark:bg-amber-900/30'
-                      : 'bg-primary/10 text-primary'
-                  )}>
-                    {subscription.tier === 'business' ? (
-                      <Crown className="h-6 w-6" />
-                    ) : (
-                      <Zap className="h-6 w-6" />
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold">
-                      {SUBSCRIPTION_TIERS[subscription.tier].name} Plan
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      {formatCurrency(SUBSCRIPTION_TIERS[subscription.tier].price)}/month
-                    </p>
-                  </div>
-                </div>
-                <Badge
-                  variant={subscription.status === 'active' ? 'default' : 'destructive'}
-                >
-                  {subscription.cancelAtPeriodEnd ? 'Cancels Soon' : subscription.status}
-                </Badge>
-              </div>
-
-              <Separator />
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <p className="text-sm text-muted-foreground">Current Period</p>
-                  <p className="font-medium">
-                    {formatDate(subscription.currentPeriodStart)} - {formatDate(subscription.currentPeriodEnd)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Next Billing Date</p>
-                  <p className="font-medium">
-                    {subscription.cancelAtPeriodEnd
-                      ? 'Subscription ends'
-                      : formatDate(subscription.currentPeriodEnd)}
-                  </p>
-                </div>
-              </div>
-
-              {subscription.cancelAtPeriodEnd && (
-                <div className="flex items-center gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 p-3 text-sm text-amber-800 dark:text-amber-200">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <p>
-                    Your subscription will end on {formatDate(subscription.currentPeriodEnd)}.
-                    You can reactivate anytime before then.
-                  </p>
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={handleManageBilling} disabled={isManaging}>
-                  {isManaging ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <CreditCard className="mr-2 h-4 w-4" />
-                  )}
-                  Manage Billing
-                </Button>
-                {subscription.tier === 'pro' && !subscription.cancelAtPeriodEnd && (
-                  <Button onClick={() => handleUpgrade('business')} disabled={isUpgrading}>
-                    {isUpgrading ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Crown className="mr-2 h-4 w-4" />
-                    )}
-                    Upgrade to Business
-                  </Button>
-                )}
-                {!subscription.cancelAtPeriodEnd && (
-                  <Button
-                    variant="ghost"
-                    onClick={handleCancelSubscription}
-                    disabled={isCanceling}
-                    className="text-muted-foreground"
-                  >
-                    {isCanceling ? 'Canceling...' : 'Cancel Subscription'}
-                  </Button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="text-center py-6">
-              <p className="text-muted-foreground mb-4">No active subscription</p>
-              <Button onClick={() => handleUpgrade('pro')}>
-                <Zap className="mr-2 h-4 w-4" />
-                Subscribe Now
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Usage */}
-      {usage && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-primary" />
-              Current Usage
-            </CardTitle>
-            <CardDescription>
-              Usage resets at the start of each billing period
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span>Transformations</span>
-                <span className="font-medium">
-                  {usage.transformationsUsed} / {usage.transformationsLimit}
-                </span>
-              </div>
-              <Progress
-                value={transformationsPercent}
-                className={cn(transformationsPercent > 90 && '[&>div]:bg-amber-500')}
-              />
-              {transformationsPercent > 90 && (
-                <p className="text-xs text-amber-600">
-                  You're approaching your monthly limit
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span>Storage</span>
-                <span className="font-medium">
-                  {(usage.storageUsedMB / 1024).toFixed(1)} GB / {(usage.storageLimitMB / 1024).toFixed(0)} GB
-                </span>
-              </div>
-              <Progress value={storagePercent} />
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Plans Comparison */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {Object.entries(SUBSCRIPTION_TIERS).map(([tierId, tier]) => {
-          const isCurrentPlan = currentTier === tierId;
-          const isBusiness = tierId === 'business';
-
-          return (
-            <Card
-              key={tierId}
-              className={cn(
-                'relative overflow-hidden',
-                isCurrentPlan && 'border-primary ring-2 ring-primary',
-                isBusiness && 'bg-gradient-to-br from-amber-50/50 to-transparent dark:from-amber-950/20'
-              )}
-            >
-              {isCurrentPlan && (
-                <div className="absolute top-4 right-4">
-                  <Badge>Current Plan</Badge>
-                </div>
-              )}
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  {isBusiness ? (
-                    <Crown className="h-5 w-5 text-amber-500" />
-                  ) : (
-                    <Zap className="h-5 w-5 text-primary" />
-                  )}
-                  <CardTitle>{tier.name}</CardTitle>
-                </div>
-                <div className="mt-2">
-                  <span className="text-3xl font-bold">{formatCurrency(tier.price)}</span>
-                  <span className="text-muted-foreground">/month</span>
-                </div>
-                <CardDescription>
-                  {tier.transformsPerMonth} transformations/month
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-2">
-                  {tier.features.map((feature, index) => (
-                    <li key={index} className="flex items-start gap-2 text-sm">
-                      <Check className="h-4 w-4 text-green-500 shrink-0 mt-0.5" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {!isCurrentPlan && (
-                  <Button
-                    className="w-full mt-6"
-                    variant={isBusiness ? 'default' : 'outline'}
-                    onClick={() => handleUpgrade(tierId as 'pro' | 'business')}
-                    disabled={isUpgrading}
-                  >
-                    {isUpgrading ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : currentTier && tierId === 'pro' ? (
-                      'Downgrade'
-                    ) : (
-                      <>
-                        {isBusiness ? 'Upgrade' : 'Subscribe'}
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </>
-                    )}
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
+      <div>
+        <h1 className="text-3xl font-bold flex items-center gap-2">
+          <CreditCard className="h-8 w-8" />
+          Billing
+        </h1>
+        <p className="text-muted-foreground mt-1">
+          Manage your subscription and billing
+        </p>
       </div>
 
-      {/* Billing History */}
+      {/* Current Plan */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <Receipt className="h-5 w-5 text-primary" />
-            Billing History
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {invoices.length > 0 ? (
-            <div className="space-y-2">
-              {invoices.map((invoice) => (
-                <div
-                  key={invoice.id}
-                  className="flex items-center justify-between rounded-lg border p-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <Calendar className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <p className="font-medium">{formatDate(invoice.date)}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {formatCurrency(invoice.amount)}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant={
-                        invoice.status === 'paid'
-                          ? 'default'
-                          : invoice.status === 'pending'
-                          ? 'secondary'
-                          : 'destructive'
-                      }
-                    >
-                      {invoice.status}
-                    </Badge>
-                    {invoice.invoiceUrl && (
-                      <Button variant="ghost" size="icon" asChild>
-                        <a href={invoice.invoiceUrl} target="_blank" rel="noopener noreferrer">
-                          <Download className="h-4 w-4" />
-                        </a>
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Current Plan</CardTitle>
+              <CardDescription>
+                Your workspace is on the {currentPlan} plan
+              </CardDescription>
             </div>
-          ) : (
-            <p className="text-center text-muted-foreground py-4">
-              No billing history yet
-            </p>
-          )}
+            <Badge
+              variant={currentPlan === 'free' ? 'secondary' : 'default'}
+              className="text-lg px-4 py-1"
+            >
+              {currentPlan === 'lifetime' && <Crown className="h-4 w-4 mr-1" />}
+              {currentPlan.charAt(0).toUpperCase() + currentPlan.slice(1)}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Usage Stats */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Landing Pages</span>
+                <span>0 / {formatLimit(limits.landing_pages)}</span>
+              </div>
+              <Progress value={0} className="h-2" />
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Contacts</span>
+                <span>0 / {formatLimit(limits.contacts)}</span>
+              </div>
+              <Progress value={0} className="h-2" />
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Vault Items</span>
+                <span>0 / {formatLimit(limits.vault_items)}</span>
+              </div>
+              <Progress value={0} className="h-2" />
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Team Members</span>
+                <span>1 / {formatLimit(limits.team_members + 1)}</span>
+              </div>
+              <Progress value={100 / (limits.team_members + 1)} className="h-2" />
+            </div>
+          </div>
         </CardContent>
+        {currentPlan !== 'free' && (
+          <CardFooter>
+            <Button
+              variant="outline"
+              onClick={handleManageBilling}
+              disabled={isLoading === 'manage'}
+            >
+              {isLoading === 'manage' ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <ExternalLink className="h-4 w-4 mr-2" />
+              )}
+              Manage Billing
+            </Button>
+          </CardFooter>
+        )}
       </Card>
+
+      {/* Available Plans */}
+      <div>
+        <h2 className="text-xl font-semibold mb-4">
+          {currentPlan === 'free' ? 'Upgrade Your Plan' : 'Available Plans'}
+        </h2>
+        <div className="grid gap-6 md:grid-cols-3">
+          {PLANS.map((plan) => {
+            const isCurrent = currentPlan === plan.id;
+            const isDowngrade =
+              (currentPlan === 'pro' && plan.id === 'free') ||
+              (currentPlan === 'lifetime');
+
+            return (
+              <Card
+                key={plan.id}
+                className={
+                  plan.popular
+                    ? 'border-primary shadow-lg relative'
+                    : isCurrent
+                    ? 'border-green-500'
+                    : ''
+                }
+              >
+                {plan.popular && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                    <Badge className="bg-primary">Most Popular</Badge>
+                  </div>
+                )}
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    {plan.id === 'lifetime' && <Crown className="h-5 w-5 text-amber-500" />}
+                    {plan.name}
+                  </CardTitle>
+                  <CardDescription>{plan.description}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="mb-6">
+                    <span className="text-4xl font-bold">${plan.price}</span>
+                    {plan.priceNote ? (
+                      <span className="text-muted-foreground">/{plan.priceNote}</span>
+                    ) : plan.price > 0 ? (
+                      <span className="text-muted-foreground">/month</span>
+                    ) : null}
+                  </div>
+                  <ul className="space-y-2">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex items-center gap-2 text-sm">
+                        <Check className="h-4 w-4 text-green-500 shrink-0" />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+                <CardFooter>
+                  {isCurrent ? (
+                    <Button disabled className="w-full">
+                      Current Plan
+                    </Button>
+                  ) : isDowngrade ? (
+                    <Button variant="outline" disabled className="w-full">
+                      {currentPlan === 'lifetime' ? 'Lifetime Access' : 'Downgrade'}
+                    </Button>
+                  ) : (
+                    <Button
+                      className="w-full"
+                      variant={plan.popular ? 'default' : 'outline'}
+                      onClick={() => handleUpgrade(plan.id)}
+                      disabled={isLoading === plan.id}
+                    >
+                      {isLoading === plan.id ? (
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      ) : (
+                        <Zap className="h-4 w-4 mr-2" />
+                      )}
+                      {plan.id === 'lifetime' ? 'Buy Lifetime' : 'Upgrade'}
+                    </Button>
+                  )}
+                </CardFooter>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

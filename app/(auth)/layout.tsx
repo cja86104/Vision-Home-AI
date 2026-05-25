@@ -1,19 +1,4 @@
-import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Home } from 'lucide-react';
-
-// =============================================================================
-// METADATA
-// =============================================================================
-
-export const metadata: Metadata = {
-  title: 'Authentication',
-  description: 'Sign in or create an account to access Vision Home AI',
-};
-
-// =============================================================================
-// AUTH LAYOUT
-// =============================================================================
+import Link from "next/link";
 
 export default function AuthLayout({
   children,
@@ -21,78 +6,67 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative min-h-screen">
-      {/* Background gradient */}
-      <div className="fixed inset-0 -z-10 bg-gradient-to-br from-primary/5 via-background to-primary/10" />
-      
-      {/* Decorative elements */}
-      <div className="fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -left-1/4 -top-1/4 h-1/2 w-1/2 rounded-full bg-primary/5 blur-3xl" />
-        <div className="absolute -bottom-1/4 -right-1/4 h-1/2 w-1/2 rounded-full bg-primary/5 blur-3xl" />
+    <div className="min-h-screen flex">
+      {/* Left side - Branding */}
+      <div className="hidden lg:flex lg:w-1/2 gradient-bg relative overflow-hidden">
+        <div className="absolute inset-0 bg-grid-white/[0.02]" />
+        <div className="relative z-10 flex flex-col justify-between p-12 w-full">
+          <Link href="/" className="flex items-center gap-2">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center">
+              <span className="text-white font-bold text-xl">S</span>
+            </div>
+            <span className="text-2xl font-bold text-white">Solo Founder OS</span>
+          </Link>
+          
+          <div className="space-y-6">
+            <blockquote className="text-2xl font-medium text-white/90 leading-relaxed">
+              "Finally, a platform that understands what solo founders actually need. 
+              All my tools in one place."
+            </blockquote>
+            <div className="flex items-center gap-4">
+              <div className="h-12 w-12 rounded-full bg-white/10 flex items-center justify-center">
+                <span className="text-white font-semibold">JD</span>
+              </div>
+              <div>
+                <p className="text-white font-medium">Jane Doe</p>
+                <p className="text-white/60 text-sm">Founder, SaaS Startup</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-8 text-white/60 text-sm">
+            <div className="flex items-center gap-2">
+              <div className="h-2 w-2 rounded-full bg-green-400" />
+              <span>10 integrated tools</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="h-2 w-2 rounded-full bg-green-400" />
+              <span>One dashboard</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="h-2 w-2 rounded-full bg-green-400" />
+              <span>Built for founders</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Header */}
-      <header className="fixed left-0 right-0 top-0 z-50">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          {/* Logo/Home link */}
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-foreground transition-colors hover:text-primary"
-          >
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Home className="h-5 w-5" />
-            </div>
-            <span className="text-lg font-semibold">Vision Home AI</span>
-          </Link>
-
-          {/* Optional: Help link */}
-          <Link
-            href="/help"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Need help?
-          </Link>
-        </div>
-      </header>
-
-      {/* Main content */}
-      <main className="flex min-h-screen flex-col items-center justify-center px-4 py-20">
+      {/* Right side - Auth form */}
+      <div className="flex-1 flex items-center justify-center p-8 bg-background">
         <div className="w-full max-w-md">
-          {/* Auth card */}
-          <div className="rounded-2xl border bg-card/80 p-8 shadow-xl backdrop-blur-sm">
-            {children}
+          {/* Mobile logo */}
+          <div className="lg:hidden mb-8 flex justify-center">
+            <Link href="/" className="flex items-center gap-2">
+              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center">
+                <span className="text-white font-bold text-xl">S</span>
+              </div>
+              <span className="text-2xl font-bold">Solo Founder OS</span>
+            </Link>
           </div>
-
-          {/* Footer links */}
-          <div className="mt-8 text-center text-sm text-muted-foreground">
-            <p>
-              By continuing, you agree to our{' '}
-              <Link
-                href="/terms"
-                className="text-foreground underline-offset-4 hover:underline"
-              >
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link
-                href="/privacy"
-                className="text-foreground underline-offset-4 hover:underline"
-              >
-                Privacy Policy
-              </Link>
-            </p>
-          </div>
+          
+          {children}
         </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="fixed bottom-0 left-0 right-0 py-4">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Vision Home AI. All rights reserved.
-          </p>
-        </div>
-      </footer>
+      </div>
     </div>
   );
 }
