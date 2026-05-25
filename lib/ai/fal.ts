@@ -48,7 +48,7 @@ export interface TransformationResult {
 export async function transformImage(input: TransformationInput): Promise<TransformationResult> {
   ensureConfigured();
   
-  const { imageUrl, prompt, strength = 0.65, negativePrompt } = input;
+  const { imageUrl, prompt, strength = 0.65, negativePrompt: _negativePrompt } = input;
 
   console.log('Starting img2img transformation:', {
     imageUrl: imageUrl.substring(0, 50) + '...',
@@ -268,5 +268,23 @@ export async function transform(
     case 'flux':
     default:
       return transformImage(adjustedInput);
+  }
+}
+
+// =============================================================================
+// CANCEL TRANSFORMATION
+// =============================================================================
+
+export async function cancelTransformation(requestId: string): Promise<void> {
+  ensureConfigured();
+  
+  try {
+    // FAL.ai doesn't have a direct cancel API, but we can try to cancel the queue
+    await fal.queue.cancel('fal-ai/flux/dev/image-to-image', {
+      requestId,
+    });
+  } catch (error) {
+    console.error('Failed to cancel FAL request:', error);
+    // Don't throw - the transformation might have already completed
   }
 }

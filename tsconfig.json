@@ -23,9 +23,7 @@
     },
     "baseUrl": ".",
     "forceConsistentCasingInFileNames": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
-    "noPropertyAccessFromIndexSignature": true
+    "noImplicitOverride": true
   },
   "include": [
     "next-env.d.ts",

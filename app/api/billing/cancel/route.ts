@@ -4,14 +4,14 @@ import { getCurrentUser, getCurrentProfile } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2023-10-16',
+  apiVersion: '2024-12-18.acacia' as Stripe.LatestApiVersion,
 });
 
 // =============================================================================
 // POST - Cancel Subscription
 // =============================================================================
 
-export async function POST(request: NextRequest) {
+export async function POST(_request: NextRequest) {
   const user = await getCurrentUser();
 
   if (!user) {
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Cancel at period end (user keeps access until end of billing cycle)
-    const subscription = await stripe.subscriptions.update(
+    await stripe.subscriptions.update(
       profile.stripe_subscription_id,
       { cancel_at_period_end: true }
     );

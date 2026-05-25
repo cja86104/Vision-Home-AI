@@ -57,7 +57,7 @@ export const LAWN_TURF_CONFIG: TransformationCategory = {
       pros: ['Most affordable', 'DIY friendly', 'Many varieties'],
       cons: ['Slowest to establish', 'Bird/erosion issues', 'Patchy results possible'],
       lifespan: 'Permanent with care',
-      maintenance: 'High initially',
+      maintenance: 'High',
       imageKeywords: 'grass seed lawn growing',
     },
     {

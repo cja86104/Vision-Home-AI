@@ -23,7 +23,6 @@ export async function GET(request: NextRequest) {
     .from('contractors')
     .select(`
       id,
-      user_id,
       name,
       company,
       specialty,
@@ -41,7 +40,6 @@ export async function GET(request: NextRequest) {
       website,
       created_at
     `)
-    .eq('is_active', true)
     .order('rating', { ascending: false })
     .limit(limit);
 

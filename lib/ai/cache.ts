@@ -79,7 +79,7 @@ export async function checkCache(cacheKey: string): Promise<CacheResult> {
 
     const { data, error } = await supabase
       .from('transformation_cache')
-      .select('id, output_url, expires_at')
+      .select('id, output_url, expires_at, hit_count')
       .eq('cache_key', cacheKey)
       .single();
 
@@ -88,16 +88,16 @@ export async function checkCache(cacheKey: string): Promise<CacheResult> {
     }
 
     // Check if expired
-    if (new Date(data.expires_at) < new Date()) {
+    if (data.expires_at && new Date(data.expires_at) < new Date()) {
       // Delete expired entry
       await supabase.from('transformation_cache').delete().eq('id', data.id);
       return { hit: false };
     }
 
-    // Increment hit count
+    // Increment hit count (simple increment)
     await supabase
       .from('transformation_cache')
-      .update({ hit_count: supabase.rpc('increment_hit_count') })
+      .update({ hit_count: (data as { hit_count?: number }).hit_count ? (data as { hit_count?: number }).hit_count! + 1 : 1 })
       .eq('id', data.id);
 
     return {

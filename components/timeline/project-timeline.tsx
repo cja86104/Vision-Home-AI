@@ -3,8 +3,7 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { Check, Circle, Clock, AlertCircle } from 'lucide-react';
-import { PROJECT_PHASES } from '@/lib/constants';
-import { formatCurrency, formatDayRange } from '@/lib/utils/format';
+import { formatCurrency } from '@/lib/utils/format';
 
 // =============================================================================
 // TYPES
@@ -38,7 +37,7 @@ interface ProjectTimelineProps {
 
 export function ProjectTimeline({
   phases,
-  currentPhaseId,
+  currentPhaseId: _currentPhaseId,
   showCosts = true,
   showDays = true,
   orientation = 'vertical',

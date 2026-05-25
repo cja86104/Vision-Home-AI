@@ -18,7 +18,7 @@ interface ToastItemProps {
   onClose: () => void;
 }
 
-function ToastItem({ id, title, description, variant = 'default', open, onClose }: ToastItemProps) {
+function ToastItem({ id: _id, title, description, variant = 'default', open, onClose }: ToastItemProps) {
   const Icon = variant === 'success' 
     ? CheckCircle 
     : variant === 'destructive' 
